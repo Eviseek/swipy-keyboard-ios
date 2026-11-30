@@ -8,12 +8,24 @@ struct KeyboardRootView: View {
     @GestureState private var isTouching = false
 
     var body: some View {
-        GeometryReader { proxy in
-            keyboard(KeyboardGeometry(layout: viewModel.layout, size: proxy.size))
+        VStack(spacing: 0) {
+            if viewModel.settings.suggestionBarVisible { suggestionBar }
+            keys
         }
         .background(Color(viewModel.theme.background))
         // Keys sit where the layout data says, in every interface language.
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var suggestionBar: some View {
+        SuggestionBarView(words: viewModel.barWords, theme: viewModel.theme)
+            .frame(height: KeyboardMetrics.suggestionBarHeight)
+    }
+
+    private var keys: some View {
+        GeometryReader { proxy in
+            keyboard(KeyboardGeometry(layout: viewModel.layout, size: proxy.size))
+        }
     }
 
     private func keyboard(_ geometry: KeyboardGeometry) -> some View {
@@ -64,11 +76,11 @@ struct KeyboardRootView: View {
 #if DEBUG
 #Preview("Letters") {
     KeyboardRootView(viewModel: .preview())
-        .frame(height: KeyboardMetrics.rowHeight * 4)
+        .frame(height: KeyboardMetrics.rowHeight * 4 + KeyboardMetrics.suggestionBarHeight)
 }
 
 #Preview("Czech, dark") {
     KeyboardRootView(viewModel: .preview(language: .czech, isDark: true))
-        .frame(height: KeyboardMetrics.rowHeight * 4)
+        .frame(height: KeyboardMetrics.rowHeight * 4 + KeyboardMetrics.suggestionBarHeight)
 }
 #endif

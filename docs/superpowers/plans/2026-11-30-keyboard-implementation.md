@@ -171,7 +171,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - **Czech spike first:** check `UITextChecker.availableLanguages` for Czech on the device. If missing, bundle an open-licensed compact Czech list as a memory-mapped file and extend the provider; report the decision to the user before continuing.
 
 - [ ] **Step 1:** Czech spike as above; note the result in the design doc.
-- [ ] **Step 2:** Implement the provider, cycler, wiring and the bar.
+- [x] **Step 2:** Implement the provider, cycler, wiring and the bar.
 - [ ] **Step 3: Verify on device:** type `vivez `, swipe down repeatedly (list order, stops at end), swipe up back to the typed word, swipe up again to add it; mid-word swipe in an earlier word fixes it and the cursor ends after the word and space; added `vibez` is offered as `Vibez` after a capitalized `Vivez`; check memory in Instruments during a long session.
 
 ### Task 7: Long-press strip and pressed-key feedback

@@ -2,6 +2,8 @@ import KeyboardCore
 
 extension KeyboardViewModel {
     func onTouch(_ event: TouchEvent) {
+        // Typing, deleting and cursor moves start the suggestion list over.
+        if event != .swipeUp, event != .swipeDown { cycler.reset() }
         switch event {
         case .tap(let key):
             onTap(key)
@@ -9,8 +11,10 @@ extension KeyboardViewModel {
             perform(TextActions.deleteWord(in: editor.context()))
         case .swipeRight:
             perform(TextActions.addDot(in: editor.context()))
-        case .swipeUp, .swipeDown:
-            break // Suggestion cycling comes in a later change.
+        case .swipeUp:
+            previousSuggestion()
+        case .swipeDown:
+            nextSuggestion()
         case .spaceSwipeLeft, .spaceSwipeRight:
             switchLanguage()
         case .spaceDrag(let offset):

@@ -30,6 +30,14 @@ public nonisolated extension TextContext {
         return result
     }
 
+    /// True when `reported` can be the same place in the text. Hosts may reveal
+    /// more or less text around the cursor from one moment to the next.
+    func isSamePlace(as reported: TextContext) -> Bool {
+        let sameBefore = before.hasSuffix(reported.before) || reported.before.hasSuffix(before)
+        let sameAfter = after.hasPrefix(reported.after) || reported.after.hasPrefix(after)
+        return sameBefore && sameAfter && before.isEmpty == reported.before.isEmpty
+    }
+
     func applying(_ edits: [TextEdit]) -> TextContext {
         edits.reduce(self) { $0.applying($1) }
     }

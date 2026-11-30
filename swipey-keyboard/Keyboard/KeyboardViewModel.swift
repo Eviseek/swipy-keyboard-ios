@@ -8,28 +8,42 @@ import Observation
     private(set) var language = Language.english
     private(set) var layer = LayoutLayer.letters
     private(set) var shift = ShiftState.off
+    /// Completions shown in the suggestion bar.
+    private(set) var barWords: [String] = []
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
     /// The character key being held down.
     var longPressedKey: KeySpec?
 
+    var cycler = SuggestionCycler()
+    /// The text as the last suggestion swipe left it.
+    var cycleContext: TextContext?
+
     let editor: TextEditing
+    let candidateProvider: CandidateProvider
+    private let userDictionary: UserDictionaryStorage
     private let themeStorage: ThemeStorage
     private let settingsStorage: SettingsStorage
     private let stateStorage: KeyboardStateStorage
     private let onNextKeyboard: () -> Void
     /// The text right after the keyboard added a space, to recognise `3. 1`.
     private var autoSpaceContext: TextContext?
+    /// The text as the last typed or deleted character left it. Only there is a word "being typed".
+    private var typingContext: TextContext?
 
     init(
         editor: TextEditing,
+        candidateProvider: CandidateProvider,
+        userDictionary: UserDictionaryStorage,
         themeStorage: ThemeStorage,
         settingsStorage: SettingsStorage,
         stateStorage: KeyboardStateStorage,
         onNextKeyboard: @escaping () -> Void
     ) {
         self.editor = editor
+        self.candidateProvider = candidateProvider
+        self.userDictionary = userDictionary
         self.themeStorage = themeStorage
         self.settingsStorage = settingsStorage
         self.stateStorage = stateStorage
@@ -53,7 +67,10 @@ import Observation
         language = stateStorage.load().activeLanguage
         layer = .letters
         longPressedKey = nil
-        updateShift(for: editor.context())
+        cycler.reset()
+        typingContext = nil
+        candidateProvider.reload()
+        refresh(for: editor.context())
         onAppearanceChanged(isDark: isDark)
     }
 
@@ -63,7 +80,7 @@ import Observation
 
     /// The host's text or cursor changed.
     func onTextChanged() {
-        updateShift(for: editor.context())
+        refresh(for: editor.context())
     }
 
     func onTap(_ key: KeySpec) {
@@ -71,7 +88,7 @@ import Observation
         case .letter, .comma, .period, .space, .returnKey:
             type(key)
         case .delete:
-            perform([.deleteBackward(count: 1)])
+            performTyping([.deleteBackward(count: 1)])
         case .shift:
             shift = shift == .on ? .off : .on
         case .layerSwitch(let target):
@@ -88,7 +105,13 @@ import Observation
         guard !edits.isEmpty else { return }
         let result = editor.context().applying(edits)
         editor.apply(edits)
-        updateShift(for: result)
+        refresh(for: result)
+    }
+
+    func addToDictionary(_ word: String) {
+        // Without Full Access nothing can be saved.
+        try? userDictionary.add(word, language: language)
+        candidateProvider.reload()
     }
 
     func switchLanguage() {
@@ -97,6 +120,7 @@ import Observation
         state.activeLanguage = language
         // Without Full Access nothing can be saved; the language then lasts until the keyboard closes.
         try? stateStorage.save(state)
+        refresh(for: editor.context())
     }
 
     private func type(_ key: KeySpec) {
@@ -114,10 +138,26 @@ import Observation
         // Only a space that follows a typed mark counts, not the one from a double-space period.
         let addedAutoSpace = extra.last == .insert(" ") || extra.last == .insert(text + " ")
         autoSpaceContext = addedAutoSpace ? result : nil
-        perform([.insert(text)] + extra)
+        performTyping([.insert(text)] + extra)
     }
 
-    private func updateShift(for context: TextContext) {
+    private func performTyping(_ edits: [TextEdit]) {
+        typingContext = editor.context().applying(edits)
+        perform(edits)
+    }
+
+    /// Everything on screen that depends on the text around the cursor.
+    private func refresh(for context: TextContext) {
         shift = SmartPunctuation.shouldShift(for: context, traits: editor.traits()) ? .on : .off
+        barWords = completions(for: context)
+    }
+
+    private func completions(for context: TextContext) -> [String] {
+        guard settings.suggestionBarVisible,
+              typingContext?.isSamePlace(as: context) == true,
+              let word = TypingWord.current(in: context)
+        else { return [] }
+        let words = candidateProvider.completions(for: word, language: language)
+        return Array(words.prefix(SuggestionBarView.slotCount))
     }
 }
