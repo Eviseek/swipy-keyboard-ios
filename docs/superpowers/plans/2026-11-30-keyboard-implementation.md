@@ -92,9 +92,9 @@ Needed Xcode and the user's developer account, so the user set it up.
   - Protocols `ThemeStorage { func load() -> ThemeSetting; func save(_: ThemeSetting) throws }`, `SettingsStorage { load() -> KeyboardSettings; save(_:) throws }`, `KeyboardStateStorage { load() -> KeyboardState; save(_:) throws }`, `UserDictionaryStorage { func words(language: Language) -> [String]; func add(_ word: String, language: Language) throws; func remove(_ word: String, language: Language) throws }`. Words stored lowercased with the language's locale; lookup ignores case.
   - Implementation `AppGroupFileStorage` (one type conforming to all four, one JSON file per protocol in the App Group container, initialized with the group id) and in-memory `Fake…Storage` types for previews (`#if DEBUG`).
 
-- [ ] **Step 1:** Implement the model types and the four protocols exactly as above.
-- [ ] **Step 2:** Implement `AppGroupFileStorage`: missing file, or no container access (no Full Access), returns defaults; a corrupt file returns defaults and is not overwritten until the next save. `add`/`remove` re-read the dictionary file before writing.
-- [ ] **Step 3: Verify:** package builds for iOS; in the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, a `#Preview`, since the package has no SwiftUI), save a `ThemeSetting`, reload it, and see it equal.
+- [x] **Step 1:** Implement the model types and the four protocols exactly as above.
+- [x] **Step 2:** Implement `AppGroupFileStorage`: missing file, or no container access (no Full Access), returns defaults; a corrupt file returns defaults and is not overwritten until the next save. `add`/`remove` re-read the dictionary file before writing.
+- [x] **Step 3: Verify:** package builds for iOS; in the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, a `#Preview`, since the package has no SwiftUI), save a `ThemeSetting`, reload it, and see it equal.
 
 ### Task 2: Containing app shell
 
@@ -104,8 +104,8 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Consumes: Task 1 storage protocols.
 - Produces: `final class Container { let themeStorage: ThemeStorage; let settingsStorage: SettingsStorage; let userDictionary: UserDictionaryStorage; init(themeStorage:settingsStorage:userDictionary:); static let preview: Container }`; `ViewState<Content>` and `AppError` as in `screen-state.md`; a root `TabView` with enum selection and one `NavigationStack` per tab, with placeholder scenes Settings, Themes, WordList.
 
-- [ ] **Step 1:** Implement the above per the rules files (tokens, `ContentStateView(state:retry:content:)`, `AsyncButton(action:label:)`).
-- [ ] **Step 2: Verify:** app launches, three tabs show placeholder screens, previews render with `Container.preview`.
+- [x] **Step 1:** Implement the above per the rules files (tokens, `ContentStateView(state:retry:content:)`, `AsyncButton(action:label:)`).
+- [x] **Step 2: Verify:** app launches, three tabs show placeholder screens, previews render with `Container.preview`.
 
 ### Task 3: Keyboard shell and layouts
 
