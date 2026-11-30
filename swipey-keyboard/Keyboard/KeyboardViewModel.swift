@@ -13,8 +13,11 @@ import Observation
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
-    /// The character key being held down.
-    var longPressedKey: KeySpec?
+    /// Shown while a key is long-pressed.
+    var longPressStrip: LongPressStrip?
+    /// The character key under the finger right now.
+    private(set) var pressMark: PressMark?
+    private var pressCount = 0
 
     var cycler = SuggestionCycler()
     /// The text as the last suggestion swipe left it.
@@ -66,7 +69,8 @@ import Observation
         settings = settingsStorage.load()
         language = stateStorage.load().activeLanguage
         layer = .letters
-        longPressedKey = nil
+        longPressStrip = nil
+        pressMark = nil
         cycler.reset()
         typingContext = nil
         candidateProvider.reload()
@@ -76,6 +80,21 @@ import Observation
 
     func onAppearanceChanged(isDark: Bool) {
         theme = themeStorage.load().theme(isDark: isDark)
+    }
+
+    /// A finger went down. Called repeatedly while it moves; only the first call counts.
+    func onPress(_ key: PlacedKey?) {
+        guard pressMark == nil, let key, let text = key.spec.typedText,
+              key.spec.role != .space, key.spec.role != .returnKey
+        else { return }
+        pressCount += 1
+        pressMark = PressMark(id: pressCount, text: text, frame: key.frame)
+    }
+
+    /// The finger lifted, or the system took the touch away.
+    func onRelease() {
+        pressMark = nil
+        longPressStrip = nil
     }
 
     /// The host's text or cursor changed.

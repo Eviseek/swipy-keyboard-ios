@@ -1,7 +1,8 @@
+import CoreGraphics
 import KeyboardCore
 
 extension KeyboardViewModel {
-    func onTouch(_ event: TouchEvent) {
+    func onTouch(_ event: TouchEvent, geometry: KeyboardGeometry) {
         // Typing, deleting and cursor moves start the suggestion list over.
         if event != .swipeUp, event != .swipeDown { cycler.reset() }
         switch event {
@@ -20,13 +21,18 @@ extension KeyboardViewModel {
         case .spaceDrag(let offset):
             moveCursor(by: offset)
         case .longPressBegan(let key):
-            longPressedKey = key
-        case .longPressMoved:
-            break // Choosing from the long-press strip comes in a later change.
+            longPressStrip = LongPressStrip(pressing: key, in: geometry)
+        case .longPressMoved(let x):
+            longPressStrip?.select(atX: x)
         case .longPressEnded:
-            if let key = longPressedKey { onTap(key) }
-            longPressedKey = nil
+            insertSelectedTile()
         }
+    }
+
+    private func insertSelectedTile() {
+        guard let text = longPressStrip?.selectedText else { return }
+        longPressStrip = nil
+        onTap(KeySpec(role: .letter(text)))
     }
 
     /// Stays inside the text the host reveals, so an empty context does nothing.

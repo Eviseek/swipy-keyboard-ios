@@ -182,7 +182,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Consumes: `KeySpec.variants`, theme accent, `KeyboardSettings.popupVerticalOffset`.
 - Behaviors: exactly the spec's "Long-press popup" section (strip anchored at the key, variants to the right, neighbors for keys without variants, finger-slide selection, raised accent tile, lower darker neighbors, plain text beyond; keys hidden only when variants exist; right-edge handling) and the pressed-key popup with a short trail, none of it animating beyond that; respects Reduce Motion by dropping the trail.
 
-- [ ] **Step 1:** Implement both views and hook them to the classifier events.
+- [x] **Step 1:** Implement both views and hook them to the classifier events.
 - [ ] **Step 2: Verify on device:** hold `e`, `s`, `h`, `p` and compare with the user's screenshots; slide to select and release inserts the chosen character; uppercase variants with shift.
 
 ### Task 8: Containing app settings and onboarding
