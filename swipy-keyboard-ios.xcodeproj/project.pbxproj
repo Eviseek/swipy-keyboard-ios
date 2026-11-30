@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DD503A9130BD8D7B008E858E /* KeyboardCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD503A9030BD8D7B008E858E /* KeyboardCore */; };
 		DDFB5C9930BD8936009C6EB7 /* swipey-keyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DDFB5C9230BD8936009C6EB7 /* swipey-keyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DDFB5CA730BD8AF9009C6EB7 /* KeyboardCore in Frameworks */ = {isa = PBXBuildFile; productRef = DDFB5CA630BD8AF9009C6EB7 /* KeyboardCore */; };
 		DDFB5CA930BD8B35009C6EB7 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DDFB5CA830BD8B35009C6EB7 /* Localizable.xcstrings */; };
@@ -87,17 +88,26 @@
 		DDFB5C8F30BD8936009C6EB7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				DD503A9130BD8D7B008E858E /* KeyboardCore in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		DD503A8F30BD8D7B008E858E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		DDFB5C7730BD87B9009C6EB7 = {
 			isa = PBXGroup;
 			children = (
 				DDFB5CA830BD8B35009C6EB7 /* Localizable.xcstrings */,
 				DDFB5C8230BD87B9009C6EB7 /* swipy-keyboard-ios */,
 				DDFB5C9330BD8936009C6EB7 /* swipey-keyboard */,
+				DD503A8F30BD8D7B008E858E /* Frameworks */,
 				DDFB5C8130BD87B9009C6EB7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -153,6 +163,9 @@
 				DDFB5C9330BD8936009C6EB7 /* swipey-keyboard */,
 			);
 			name = "swipey-keyboard";
+			packageProductDependencies = (
+				DD503A9030BD8D7B008E858E /* KeyboardCore */,
+			);
 			productName = "swipey-keyboard";
 			productReference = DDFB5C9230BD8936009C6EB7 /* swipey-keyboard.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -433,6 +446,7 @@
 		DDFB5C9C30BD8936009C6EB7 /* Debug configuration for PBXNativeTarget "swipey-keyboard" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "swipey-keyboard/swipey-keyboard.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = X55V6FTF2T;
@@ -449,12 +463,14 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "app.eviseek.swipy-keyboard-ios.swipey-keyboard";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -462,6 +478,7 @@
 		DDFB5C9D30BD8936009C6EB7 /* Release configuration for PBXNativeTarget "swipey-keyboard" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "swipey-keyboard/swipey-keyboard.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = X55V6FTF2T;
@@ -478,12 +495,14 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "app.eviseek.swipy-keyboard-ios.swipey-keyboard";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -525,6 +544,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		DD503A9030BD8D7B008E858E /* KeyboardCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DDFB5CA530BD8AF8009C6EB7 /* XCLocalSwiftPackageReference "KeyboardCore" */;
+			productName = KeyboardCore;
+		};
 		DDFB5CA630BD8AF9009C6EB7 /* KeyboardCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KeyboardCore;

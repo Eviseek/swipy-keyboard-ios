@@ -1,7 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-
+    "appPlaceholderTitle" : {
+      "comment" : "Temporary title on the containing app's only screen until the real app shell (Task 2) replaces it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipy keyboard"
+          }
+        }
+      }
+    },
+    "keyboardNextKeyboardButton" : {
+      "comment" : "Temporary button in the keyboard extension that switches to the next system keyboard, until the real keyboard UI (Task 3) replaces it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Keyboard"
+          }
+        }
+      }
+    }
   },
   "version" : "1.3"
 }
