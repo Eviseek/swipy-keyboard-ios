@@ -73,6 +73,114 @@
         }
       }
     },
+    "emojiCategoryActivity" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
+    "emojiCategoryFood" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food and drink"
+          }
+        }
+      }
+    },
+    "emojiCategoryNature" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals and nature"
+          }
+        }
+      }
+    },
+    "emojiCategoryObjects" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objects"
+          }
+        }
+      }
+    },
+    "emojiCategoryPeople" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People and gestures"
+          }
+        }
+      }
+    },
+    "emojiCategoryRecent" : {
+      "comment" : "VoiceOver label of the emoji tab with recently used emoji.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently used"
+          }
+        }
+      }
+    },
+    "emojiCategorySmileys" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smileys"
+          }
+        }
+      }
+    },
+    "emojiCategorySymbols" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols and flags"
+          }
+        }
+      }
+    },
+    "emojiCategoryTravel" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel and places"
+          }
+        }
+      }
+    },
     "errorStorageUnavailableDescription" : {
       "comment" : "Error title: the app cannot reach the storage it shares with the keyboard.",
       "extractionState" : "manual",

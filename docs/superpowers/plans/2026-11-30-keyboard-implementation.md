@@ -225,7 +225,7 @@ Needs Tasks 1 and 2.
 
 **Files:** `Keyboard/EmojiPanelView.swift`; emoji data file in the extension; `KeyRole.emoji` wiring.
 
-- [ ] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in `KeyboardState.recentEmoji` through `KeyboardStateStorage`, an `ABC` key to return to letters.
+- [x] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in `KeyboardState.recentEmoji` through `KeyboardStateStorage`, an `ABC` key to return to letters.
 - [ ] **Step 2: Verify on device:** open from the emoji key, insert, recents update, memory stays under the limit.
 
 ---

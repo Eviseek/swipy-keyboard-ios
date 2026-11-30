@@ -9,12 +9,26 @@ struct KeyboardRootView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if viewModel.settings.suggestionBarVisible { suggestionBar }
-            keys
+            if viewModel.showsEmoji {
+                emojiPanel
+            } else {
+                if viewModel.settings.suggestionBarVisible { suggestionBar }
+                keys
+            }
         }
         .background(Color(viewModel.theme.background))
         // Keys sit where the layout data says, in every interface language.
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var emojiPanel: some View {
+        EmojiPanelView(
+            recent: viewModel.recentEmoji,
+            theme: viewModel.theme,
+            includesGlobe: viewModel.includesGlobe,
+            onEmoji: viewModel.onEmoji,
+            onKey: viewModel.onPanelKey
+        )
     }
 
     private var suggestionBar: some View {
