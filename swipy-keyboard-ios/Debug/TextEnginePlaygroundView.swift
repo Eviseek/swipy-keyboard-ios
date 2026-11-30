@@ -27,7 +27,7 @@ private extension TextContext {
 }
 
 #Preview("Focused word") {
-    ExampleList(inputs: ["good |", "very good|", "go|od", "good |next", "good, |", "|good"]) { context in
+    ExampleList(inputs: ["good |", "very good|", "go|od", "good |next", "good, |", "|good", "hello 😀 |", "hello 25 |"]) { context in
         WordFocus.focused(in: context)?.text ?? "nothing"
     }
 }
