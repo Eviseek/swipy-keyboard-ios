@@ -85,14 +85,110 @@
         }
       }
     },
-    "keyboardNextKeyboardButton" : {
-      "comment" : "Temporary button in the keyboard extension that switches to the next system keyboard, until the real keyboard UI (Task 3) replaces it.",
+    "keyboardKeyDelete" : {
+      "comment" : "VoiceOver label of the keyboard's delete (backspace) key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next Keyboard"
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "keyboardKeyEmoji" : {
+      "comment" : "VoiceOver label of the keyboard's emoji key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji"
+          }
+        }
+      }
+    },
+    "keyboardKeyGlobe" : {
+      "comment" : "VoiceOver label of the globe key that switches to another keyboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next keyboard"
+          }
+        }
+      }
+    },
+    "keyboardKeyLetters" : {
+      "comment" : "VoiceOver label of the key that shows the letter keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters"
+          }
+        }
+      }
+    },
+    "keyboardKeyNumbers" : {
+      "comment" : "VoiceOver label of the key that shows the number keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers"
+          }
+        }
+      }
+    },
+    "keyboardKeyReturn" : {
+      "comment" : "VoiceOver label of the keyboard's return key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return"
+          }
+        }
+      }
+    },
+    "keyboardKeyShift" : {
+      "comment" : "VoiceOver label of the keyboard's shift key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift"
+          }
+        }
+      }
+    },
+    "keyboardKeySpace" : {
+      "comment" : "VoiceOver label of the keyboard's space bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "keyboardKeySymbols" : {
+      "comment" : "VoiceOver label of the key that shows the symbol keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols"
           }
         }
       }

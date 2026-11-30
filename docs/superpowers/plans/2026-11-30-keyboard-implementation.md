@@ -122,8 +122,8 @@ Needed Xcode and the user's developer account, so the user set it up.
   - `protocol TextEditing { func apply(_ edits: [TextEdit]) ; func context() -> TextContext }` implemented by `ProxyTextEditor` (Task 4 defines `TextEdit`/`TextContext`; here it only inserts and deletes).
 - Behaviors: the whole keyboard is one touch surface; a key fires on lift, never on a swipe. Globe key only when `needsInputModeSwitchKey` is true. Space bar label `◁ <Language name> ▷`. Theme from the trait collection's dark mode via `ThemeSetting.theme(isDark:)`.
 
-- [ ] **Step 1:** Implement layouts and `LayoutProvider` (data only).
-- [ ] **Step 2:** Implement view model, root view (subviews 30 lines or fewer), `KeyView`, the controller hosting the view, and the tap-only classifier.
+- [x] **Step 1:** Implement layouts and `LayoutProvider` (data only).
+- [x] **Step 2:** Implement view model, root view (subviews 30 lines or fewer), `KeyView`, the controller hosting the view, and the tap-only classifier.
 - [ ] **Step 3: Verify on device:** type English and Czech text in Notes; shift, delete, space, return, `123` / `#+=` / `ABC` layer switching, emoji key placeholder, dark mode switch recolors the keys.
 
 ### Task 4: Text engine (pure logic in KeyboardCore)

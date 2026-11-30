@@ -1,60 +1,78 @@
-//
-//  KeyboardViewController.swift
-//  swipey-keyboard
-//
-//  Created by Eva Chlpikova on 30.11.2026.
-//
-
+import KeyboardCore
+import SwiftUI
 import UIKit
 
-class KeyboardViewController: UIInputViewController {
+/// Hosts the SwiftUI keyboard. UIKit is required here: it is how iOS loads a keyboard extension.
+final class KeyboardViewController: UIInputViewController {
+    private lazy var viewModel = makeViewModel()
+    private var heightConstraint: NSLayoutConstraint?
 
-    @IBOutlet var nextKeyboardButton: UIButton!
-    
-    override func updateViewConstraints() {
-        super.updateViewConstraints()
-        
-        // Add custom view sizing constraints here
-    }
-    
     override func viewDidLoad() {
         super.viewDidLoad()
-        
-        // Perform custom UI setup here
-        self.nextKeyboardButton = UIButton(type: .system)
-        
-        self.nextKeyboardButton.setTitle(String(localized: .keyboardNextKeyboardButton), for: [])
-        self.nextKeyboardButton.sizeToFit()
-        self.nextKeyboardButton.translatesAutoresizingMaskIntoConstraints = false
-        
-        self.nextKeyboardButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-        
-        self.view.addSubview(self.nextKeyboardButton)
-        
-        self.nextKeyboardButton.leftAnchor.constraint(equalTo: self.view.leftAnchor).isActive = true
-        self.nextKeyboardButton.bottomAnchor.constraint(equalTo: self.view.bottomAnchor).isActive = true
-    }
-    
-    override func viewWillLayoutSubviews() {
-        self.nextKeyboardButton.isHidden = !self.needsInputModeSwitchKey
-        super.viewWillLayoutSubviews()
-    }
-    
-    override func textWillChange(_ textInput: UITextInput?) {
-        // The app is about to change the document's contents. Perform any preparation here.
-    }
-    
-    override func textDidChange(_ textInput: UITextInput?) {
-        // The app has just changed the document's contents, the document context has been updated.
-        
-        var textColor: UIColor
-        let proxy = self.textDocumentProxy
-        if proxy.keyboardAppearance == UIKeyboardAppearance.dark {
-            textColor = UIColor.white
-        } else {
-            textColor = UIColor.black
+        embed(UIHostingController(rootView: KeyboardRootView(viewModel: viewModel)))
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: Self, _) in
+            controller.viewModel.onAppearanceChanged(isDark: controller.isDark)
         }
-        self.nextKeyboardButton.setTitleColor(textColor, for: [])
+        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (controller: Self, _) in
+            controller.updateHeight()
+        }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        viewModel.onAppear(isDark: isDark)
+        updateHeight()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        // Only reliable once the keyboard is on screen, so it is read during layout.
+        if viewModel.includesGlobe != needsInputModeSwitchKey {
+            viewModel.includesGlobe = needsInputModeSwitchKey
+        }
+    }
+
+    private var isDark: Bool {
+        traitCollection.userInterfaceStyle == .dark
+    }
+
+    private func makeViewModel() -> KeyboardViewModel {
+        let storage = AppGroupFileStorage()
+        return KeyboardViewModel(
+            editor: ProxyTextEditor(controller: self),
+            themeStorage: storage,
+            settingsStorage: storage,
+            stateStorage: storage,
+            onNextKeyboard: { [weak self] in self?.advanceToNextInputMode() }
+        )
+    }
+
+    private func embed(_ host: UIHostingController<KeyboardRootView>) {
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        host.didMove(toParent: self)
+    }
+
+    private func updateHeight() {
+        let isCompact = traitCollection.verticalSizeClass == .compact
+        let height = (isCompact ? KeyboardMetrics.compactRowHeight : KeyboardMetrics.rowHeight) * 4
+        if let heightConstraint {
+            heightConstraint.constant = height
+            return
+        }
+        let constraint = view.heightAnchor.constraint(equalToConstant: height)
+        // Below required, so it doesn't fight the system's temporary height during presentation.
+        constraint.priority = UILayoutPriority(999)
+        constraint.isActive = true
+        heightConstraint = constraint
+    }
 }
