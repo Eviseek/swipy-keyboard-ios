@@ -32,6 +32,16 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        viewModel.onTextChanged()
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        viewModel.onTextChanged()
+    }
+
     private var isDark: Bool {
         traitCollection.userInterfaceStyle == .dark
     }

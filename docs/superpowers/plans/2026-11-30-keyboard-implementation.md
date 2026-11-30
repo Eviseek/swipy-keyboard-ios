@@ -141,8 +141,8 @@ Needed Xcode and the user's developer account, so the user set it up.
   - `CaseMatching.apply(shapeOf typed: String, to candidate: String, isUserWord: Bool, locale: Locale) -> String` per the spec's capitalization section.
 - `ProxyTextEditor` applies edits via `adjustTextPosition(byCharacterOffset:)`, `deleteBackward()`, `insertText(_:)` and reads context from both `documentContextBeforeInput` and `documentContextAfterInput`.
 
-- [ ] **Step 1:** Implement the pure types and functions from the spec's rules; extend the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, one `#Preview` per spec section; the package itself has no SwiftUI) listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
-- [ ] **Step 2:** Implement `ProxyTextEditor` and wire smart punctuation and auto-capitalization into key taps.
+- [x] **Step 1:** Implement the pure types and functions from the spec's rules; extend the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, one `#Preview` per spec section; the package itself has no SwiftUI) listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
+- [x] **Step 2:** Implement `ProxyTextEditor` and wire smart punctuation and auto-capitalization into key taps.
 - [ ] **Step 3: Verify on device:** type `Hello, how are you? I am fine.` and see automatic spaces and capitals; type `www.google.com` and `eva@gmail.com` with no stray spaces; double space makes `. `; URL field in Safari has smart punctuation off; a word with an emoji deletes whole.
 
 ### Task 5: Touch gestures
@@ -154,7 +154,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Produces: `enum TouchEvent { tap(KeySpec), swipeLeft, swipeRight, swipeUp, swipeDown, spaceSwipeLeft, spaceSwipeRight, spaceDrag(offsetCharacters: Int), longPressBegan(KeySpec), longPressMoved(xPosition: Double), longPressEnded }`. Rules: movement past a distance threshold cancels a pending long press and turns the touch into a swipe; direction decides vertical versus horizontal; a swipe starting on the space bar horizontally is the language swipe; up/down work from any row. Thresholds are constants in one `TouchThresholds` struct tuned on device.
 - Behaviors: swipe left and right call `TextActions.deleteWord`/`addDot`; space-bar horizontal swipe switches `KeyboardState.activeLanguage` (saved through `KeyboardStateStorage`, layout and label update); space-bar long press then drag moves the cursor.
 
-- [ ] **Step 1:** Implement the classifier and event routing.
+- [x] **Step 1:** Implement the classifier and event routing.
 - [ ] **Step 2: Verify on device:** every horizontal swipe case in the spec's "Horizontal swipes" section; a swipe never types the letter it started on; nil-context field (Safari URL bar) swipes do nothing and do not crash; language switch persists after the keyboard is dismissed and reopened.
 
 ### Task 6: Suggestions, cycling and user dictionary

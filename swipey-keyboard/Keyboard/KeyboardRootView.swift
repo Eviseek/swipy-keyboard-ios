@@ -4,7 +4,8 @@ import SwiftUI
 struct KeyboardRootView: View {
     let viewModel: KeyboardViewModel
 
-    private let classifier = TouchClassifier()
+    @State private var tracker = TouchTracker()
+    @GestureState private var isTouching = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -24,6 +25,10 @@ struct KeyboardRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .gesture(touchGesture(geometry))
+        // A cancelled gesture never reaches `onEnded`.
+        .onChange(of: isTouching) { _, isTouching in
+            if !isTouching { tracker.cancel() }
+        }
     }
 
     private func keyView(_ key: PlacedKey) -> some View {
@@ -41,9 +46,17 @@ struct KeyboardRootView: View {
     /// The one gesture over the whole keyboard.
     private func touchGesture(_ geometry: KeyboardGeometry) -> some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($isTouching) { _, isTouching, _ in isTouching = true }
+            .onChanged { value in
+                tracker.changed(
+                    start: value.startLocation,
+                    location: value.location,
+                    geometry: geometry,
+                    send: viewModel.onTouch
+                )
+            }
             .onEnded { value in
-                let event = classifier.event(start: value.startLocation, end: value.location, geometry: geometry)
-                if let event { viewModel.onTouch(event) }
+                tracker.ended(location: value.location, send: viewModel.onTouch)
             }
     }
 }
