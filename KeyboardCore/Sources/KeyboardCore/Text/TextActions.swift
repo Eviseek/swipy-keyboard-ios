@@ -1,8 +1,13 @@
 public nonisolated enum TextActions {
     /// Swipe left on the letter rows.
     public static func deleteWord(in context: TextContext) -> [TextEdit] {
+        deleteWordAroundCursor(in: context) ?? deletePreviousWord(in: context)
+    }
+
+    /// Holding delete, once it deletes by word. Like `deleteWord`, but it never touches
+    /// the text after the cursor, as the system keyboard does.
+    public static func deletePreviousWord(in context: TextContext) -> [TextEdit] {
         guard let last = context.before.last else { return [] }
-        if let edits = deleteWordAroundCursor(in: context) { return edits }
         if last == " " { return deleteBeforeSpace(in: context.before) }
         if last.isWordCharacter {
             return [.deleteBackward(count: trailingWordLength(of: context.before))]
