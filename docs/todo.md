@@ -1,6 +1,30 @@
-# To do: animation and UI
+# To do
 
 Found while trying the first version on a device (2026-12-01). Not started.
+
+# Features
+
+## Swipe down repairs missing diacritics and missing spaces
+
+Needs a design pass and a spec before code: it is new candidate logic, not a tweak. Swipe down already cycles suggestions for the focused word (`SuggestionCycler`, `CandidateProvider`); these are new kinds of candidates in that list.
+
+Cases:
+
+1. **Missing diacritics (Czech):** `mas` → swipe down → `máš`. The letters are right, only the accents are missing.
+2. **Missing space:** `youtoday` → swipe down → `you today`. The space bar was missed.
+3. **Both at once:** `mastoho` → `máš toho`.
+
+Questions to settle in the design:
+
+- **Source of accented forms.** `UITextChecker` may not offer `máš` for `mas` (it treats it as a spelling fix, maybe not ranked first). Options: generate accent variants per letter (`a→á`, `s→š`, `e→é/ě`, …) and keep those that are known words; or a Czech word list mapped by its accent-stripped form (`mas` → `máš`, `maš`, …). The lookup by stripped form is fast but needs a word list in the extension.
+- **Splitting.** Try each split point and keep splits where both parts are known words. Ranking: prefer fewer, longer words (`you today` over `yo u today`). One split only in v1, or several?
+- **Combined case.** Strip accents and split together, so the search grows: limit the word length and number of candidates to stay fast on every swipe.
+- **Ranking against ordinary corrections.** Where do these candidates sit in the cycle compared with `UITextChecker` guesses? An exact match after stripping accents is probably the strongest candidate.
+- **Case and the user dictionary.** Keep the typed capitalisation (`Mas` → `Máš`); include user dictionary words in both checks.
+- **English:** splitting applies; accents mostly don't.
+- **Memory limit:** keyboard extensions have a tight memory budget, so check the size of any word list loaded in the extension.
+
+# Animation and UI
 
 ## 1. Smooth long-press strip selection
 
