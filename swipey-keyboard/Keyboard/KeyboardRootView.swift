@@ -31,7 +31,7 @@ struct KeyboardRootView: View {
     }
 
     private var suggestionBar: some View {
-        SuggestionBarView(words: viewModel.bar.words, theme: viewModel.theme)
+        SuggestionBarView(content: viewModel.bar, theme: viewModel.theme, onSelect: viewModel.onBarWordTapped)
             .frame(height: KeyboardMetrics.suggestionBarHeight)
     }
 
