@@ -8,8 +8,8 @@ import Observation
     private(set) var language = Language.english
     private(set) var layer = LayoutLayer.letters
     private(set) var shift = ShiftState.off
-    /// Completions shown in the suggestion bar.
-    private(set) var barWords: [String] = []
+    /// What the suggestion bar shows.
+    private(set) var bar = SuggestionBarContent.completions([])
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
@@ -154,6 +154,11 @@ import Observation
 
     private func type(_ key: KeySpec) {
         guard let text = key.typedText else { return }
+        type(text)
+    }
+
+    /// Types text the way the keys do, so smart punctuation applies to it too.
+    func type(_ text: String) {
         let context = editor.context()
         let typed = context.applying(.insert(text))
         let extra = SmartPunctuation.edits(
@@ -178,15 +183,30 @@ import Observation
     /// Everything on screen that depends on the text around the cursor.
     private func refresh(for context: TextContext) {
         shift = SmartPunctuation.shouldShift(for: context, traits: editor.traits()) ? .on : .off
-        barWords = completions(for: context)
+        bar = barContent(for: context)
     }
 
-    private func completions(for context: TextContext) -> [String] {
-        guard settings.suggestionBarVisible,
-              typingContext?.isSamePlace(as: context) == true,
-              let word = TypingWord.current(in: context)
-        else { return [] }
-        let words = candidateProvider.completions(for: word, after: .sentenceStart, language: language)
-        return Array(words.prefix(SuggestionBarView.slotCount))
+    /// With the bar hidden nothing is looked up. Otherwise: a running cycle, completions of the
+    /// word being typed, predictions after a space, or nothing.
+    func barContent(for context: TextContext) -> SuggestionBarContent {
+        guard settings.suggestionBarVisible else { return .completions([]) }
+        if !cycler.words.isEmpty, cycleContext?.isSamePlace(as: context) == true {
+            return .cycling(words: cycler.words, position: cycler.position)
+        }
+        if typingContext?.isSamePlace(as: context) == true, let word = TypingWord.current(in: context) {
+            let previous = PreviousWord.find(in: context, beforeOffset: -word.count)
+            let words = candidateProvider.completions(for: word, after: previous, language: language)
+            return .completions(Array(words.prefix(SuggestionBarView.slotCount)))
+        }
+        guard settings.nextWordPredictions, context.before.last.map(\.isWhitespace) ?? true else {
+            return .completions([])
+        }
+        let previous = PreviousWord.find(in: context, beforeOffset: 0)
+        let words = candidateProvider.predictions(after: previous, language: language)
+        return .predictions(words.prefix(SuggestionBarView.slotCount).map { shift == .on ? $0.capitalizedFirst : $0 })
     }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

@@ -6,8 +6,9 @@ extension KeyboardViewModel {
         let context = editor.context()
         guard let word = focusedWord(in: context) else { return }
         // The list is only needed when a new cycle starts.
+        let previous = PreviousWord.find(in: context, beforeOffset: word.startOffsetFromCursor)
         let candidates = cycler.position == 0
-            ? [word.text] + candidateProvider.candidates(for: word.text, after: .sentenceStart, language: language)
+            ? [word.text] + candidateProvider.candidates(for: word.text, after: previous, language: language)
             : []
         apply(cycler.down(candidates: candidates), to: word, in: context)
     }
@@ -17,6 +18,26 @@ extension KeyboardViewModel {
         let context = editor.context()
         guard let word = focusedWord(in: context) else { return }
         apply(cycler.up(), to: word, in: context)
+    }
+
+    /// A tap on a suggestion slot. Ignored when the bar was built for text that has since changed.
+    func onBarWordTapped(at index: Int) {
+        let context = editor.context()
+        let current = barContent(for: context)
+        guard current == bar, current.words.indices.contains(index) else { return }
+        let word = current.words[index]
+        switch current {
+        case .completions:
+            guard let typed = TypingWord.current(in: context) else { return }
+            performTyping([.deleteBackward(count: typed.count), .insert(word)])
+            type(" ")
+        case .predictions:
+            performTyping([.insert(word)])
+            type(" ")
+        case .cycling:
+            guard let focused = WordFocus.focused(in: context) else { return }
+            apply(cycler.jump(to: index), to: focused, in: context)
+        }
     }
 
     /// Also restarts the cycle if the text or cursor changed since the last swipe.

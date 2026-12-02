@@ -5,6 +5,8 @@ public nonisolated struct KeyboardSettings: Sendable, Codable, Equatable {
     public var smartPunctuation: Bool
     public var commaKey: Bool
     public var suggestionBarVisible: Bool
+    /// Suggest the next word after a space, not only completions of the word being typed.
+    public var nextWordPredictions: Bool
     /// Moves the long-press popup up (negative) or down (positive), in points.
     public var popupVerticalOffset: Double
 
@@ -13,12 +15,14 @@ public nonisolated struct KeyboardSettings: Sendable, Codable, Equatable {
         smartPunctuation: Bool = true,
         commaKey: Bool = false,
         suggestionBarVisible: Bool = true,
+        nextWordPredictions: Bool = true,
         popupVerticalOffset: Double = 0
     ) {
         self.layoutVariants = layoutVariants
         self.smartPunctuation = smartPunctuation
         self.commaKey = commaKey
         self.suggestionBarVisible = suggestionBarVisible
+        self.nextWordPredictions = nextWordPredictions
         self.popupVerticalOffset = popupVerticalOffset
     }
 
@@ -36,7 +40,7 @@ public nonisolated struct KeyboardSettings: Sendable, Codable, Equatable {
 
 nonisolated extension KeyboardSettings {
     private enum CodingKeys: String, CodingKey {
-        case layoutVariants, smartPunctuation, commaKey, suggestionBarVisible, popupVerticalOffset
+        case layoutVariants, smartPunctuation, commaKey, suggestionBarVisible, nextWordPredictions, popupVerticalOffset
         /// Before layouts were chosen per language. Read only, so saved settings survive the update.
         case czechVariant
     }
@@ -56,6 +60,8 @@ nonisolated extension KeyboardSettings {
             commaKey: try container.decodeIfPresent(Bool.self, forKey: .commaKey) ?? defaults.commaKey,
             suggestionBarVisible: try container.decodeIfPresent(Bool.self, forKey: .suggestionBarVisible)
                 ?? defaults.suggestionBarVisible,
+            nextWordPredictions: try container.decodeIfPresent(Bool.self, forKey: .nextWordPredictions)
+                ?? defaults.nextWordPredictions,
             popupVerticalOffset: try container.decodeIfPresent(Double.self, forKey: .popupVerticalOffset)
                 ?? defaults.popupVerticalOffset
         )
@@ -67,6 +73,7 @@ nonisolated extension KeyboardSettings {
         try container.encode(smartPunctuation, forKey: .smartPunctuation)
         try container.encode(commaKey, forKey: .commaKey)
         try container.encode(suggestionBarVisible, forKey: .suggestionBarVisible)
+        try container.encode(nextWordPredictions, forKey: .nextWordPredictions)
         try container.encode(popupVerticalOffset, forKey: .popupVerticalOffset)
     }
 }
