@@ -13,6 +13,8 @@ import Observation
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
+    private(set) var showsEmoji = false
+    var recentEmoji: [String] = []
     /// Shown while a key is long-pressed.
     var longPressStrip: LongPressStrip?
     /// The character key under the finger right now.
@@ -28,7 +30,7 @@ import Observation
     private let userDictionary: UserDictionaryStorage
     private let themeStorage: ThemeStorage
     private let settingsStorage: SettingsStorage
-    private let stateStorage: KeyboardStateStorage
+    let stateStorage: KeyboardStateStorage
     private let onNextKeyboard: () -> Void
     /// The text right after the keyboard added a space, to recognise `3. 1`.
     private var autoSpaceContext: TextContext?
@@ -67,7 +69,10 @@ import Observation
     /// Runs each time the keyboard appears, so changes made in the app are picked up.
     func onAppear(isDark: Bool) {
         settings = settingsStorage.load()
-        language = stateStorage.load().activeLanguage
+        let state = stateStorage.load()
+        language = state.activeLanguage
+        recentEmoji = state.recentEmoji
+        showsEmoji = false
         layer = .letters
         longPressStrip = nil
         pressMark = nil
@@ -82,11 +87,15 @@ import Observation
         theme = themeStorage.load().theme(isDark: isDark)
     }
 
-    /// A finger went down. Called repeatedly while it moves; only the first call counts.
+    /// A finger went down. The newest finger's key is the one marked; a key without a mark
+    /// clears the previous finger's, which fires the moment this one lands.
     func onPress(_ key: PlacedKey?) {
-        guard pressMark == nil, let key, let text = key.spec.typedText,
+        guard let key, let text = key.spec.typedText,
               key.spec.role != .space, key.spec.role != .returnKey
-        else { return }
+        else {
+            pressMark = nil
+            return
+        }
         pressCount += 1
         pressMark = PressMark(id: pressCount, text: text, frame: key.frame)
     }
@@ -112,10 +121,11 @@ import Observation
             shift = shift == .on ? .off : .on
         case .layerSwitch(let target):
             layer = target
+            showsEmoji = false
         case .globe:
             onNextKeyboard()
         case .emoji:
-            break // The emoji panel comes in a later change.
+            showsEmoji = true
         }
     }
 
@@ -160,7 +170,7 @@ import Observation
         performTyping([.insert(text)] + extra)
     }
 
-    private func performTyping(_ edits: [TextEdit]) {
+    func performTyping(_ edits: [TextEdit]) {
         typingContext = editor.context().applying(edits)
         perform(edits)
     }

@@ -5,16 +5,29 @@ struct KeyboardRootView: View {
     let viewModel: KeyboardViewModel
 
     @State private var tracker = TouchTracker()
-    @GestureState private var isTouching = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if viewModel.settings.suggestionBarVisible { suggestionBar }
-            keys
+            if viewModel.showsEmoji {
+                emojiPanel
+            } else {
+                if viewModel.settings.suggestionBarVisible { suggestionBar }
+                keys
+            }
         }
         .background(Color(viewModel.theme.background))
         // Keys sit where the layout data says, in every interface language.
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var emojiPanel: some View {
+        EmojiPanelView(
+            recent: viewModel.recentEmoji,
+            theme: viewModel.theme,
+            includesGlobe: viewModel.includesGlobe,
+            onEmoji: viewModel.onEmoji,
+            onKey: viewModel.onPanelKey
+        )
     }
 
     private var suggestionBar: some View {
@@ -34,13 +47,10 @@ struct KeyboardRootView: View {
             popups
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .gesture(touchGesture(geometry))
-        // A cancelled gesture never reaches `onEnded`.
-        .onChange(of: isTouching) { _, isTouching in
-            guard !isTouching else { return }
-            tracker.cancel()
-            viewModel.onRelease()
+        .overlay {
+            // VoiceOver reaches the keys beneath; the surface is only for fingers.
+            TouchSurface(onTouch: { onSurfaceTouch($0, geometry: geometry) })
+                .accessibilityHidden(true)
         }
     }
 
@@ -86,20 +96,24 @@ struct KeyboardRootView: View {
         .offset(x: key.frame.minX, y: key.frame.minY)
     }
 
-    /// The one gesture over the whole keyboard.
-    private func touchGesture(_ geometry: KeyboardGeometry) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isTouching) { _, isTouching, _ in isTouching = true }
-            .onChanged { value in
-                viewModel.onPress(geometry.key(at: value.startLocation))
-                tracker.changed(start: value.startLocation, location: value.location, geometry: geometry) { event in
-                    viewModel.onTouch(event, geometry: geometry)
-                }
-            }
-            .onEnded { value in
-                tracker.ended(location: value.location) { viewModel.onTouch($0, geometry: geometry) }
-                viewModel.onRelease()
-            }
+    /// Every finger on the keyboard passes through here.
+    private func onSurfaceTouch(_ touch: SurfaceTouch, geometry: KeyboardGeometry) {
+        let send = { (event: TouchEvent) in viewModel.onTouch(event, geometry: geometry) }
+        switch touch.phase {
+        case .began:
+            viewModel.onPress(geometry.key(at: touch.location))
+            tracker.began(touch.id, at: touch.location, geometry: geometry, send: send)
+        case .moved:
+            tracker.moved(touch.id, to: touch.location, send: send)
+        case .ended:
+            tracker.ended(touch.id, at: touch.location, send: send)
+        case .cancelled:
+            tracker.cancel(touch.id)
+        }
+        // Feedback stays up while any finger is still down.
+        if touch.phase == .ended || touch.phase == .cancelled, tracker.isIdle {
+            viewModel.onRelease()
+        }
     }
 }
 

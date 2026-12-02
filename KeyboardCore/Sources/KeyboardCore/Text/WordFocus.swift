@@ -16,7 +16,8 @@ public nonisolated enum WordFocus {
     public static func focused(in context: TextContext) -> FocusedWord? {
         let characters = Array(context.before) + Array(context.after)
         let cursor = context.before.count
-        let words = WordRanges.find(in: characters)
+        // Only words with letters can be corrected or saved, not emoji or bare numbers.
+        let words = WordRanges.find(in: characters).filter { characters[$0].contains(where: \.isLetter) }
         if let inside = words.first(where: { $0.lowerBound < cursor && cursor < $0.upperBound }) {
             return word(inside, characters, cursor)
         }
