@@ -15,6 +15,7 @@ struct SettingsView: View {
             typingSection
             popupSection
             debugSection
+            creditsSection
         }
         .navigationTitle(Text(.tabSettings))
         .task { viewModel.load() }
@@ -62,6 +63,8 @@ struct SettingsView: View {
         Section {
             Toggle(isOn: $viewModel.settings.smartPunctuation) { Text(.settingsSmartPunctuation) }
             Toggle(isOn: $viewModel.settings.suggestionBarVisible) { Text(.settingsSuggestionBar) }
+            Toggle(isOn: $viewModel.settings.nextWordPredictions) { Text(.settingsNextWordPredictions) }
+                .disabled(!viewModel.settings.suggestionBarVisible)
         } footer: {
             Text(.settingsSmartPunctuationFooter)
         }
@@ -85,6 +88,12 @@ struct SettingsView: View {
     private var popupSlider: some View {
         Slider(value: $viewModel.settings.popupVerticalOffset, in: -60...60, step: 5) {
             Text(.settingsPopupPosition)
+        }
+    }
+
+    private var creditsSection: some View {
+        Section {} footer: {
+            Text(.settingsWordListCredit)
         }
     }
 

@@ -493,6 +493,18 @@
         }
       }
     },
+    "settingsNextWordPredictions" : {
+      "comment" : "Settings switch: show likely next words in the suggestion bar after a space.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest the next word"
+          }
+        }
+      }
+    },
     "settingsPopupPosition" : {
       "comment" : "Settings slider: how high the long-press popup appears.",
       "extractionState" : "manual",
@@ -561,6 +573,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suggestion bar"
+          }
+        }
+      }
+    },
+    "settingsWordListCredit" : {
+      "comment" : "Credit for the built-in word list, at the bottom of settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word frequencies from the Leipzig Corpora Collection (Czech: news 2023, web 2012; English: news 2023, web 2018), licensed CC BY 4.0."
           }
         }
       }

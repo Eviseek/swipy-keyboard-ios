@@ -145,7 +145,7 @@ Problem to fix (Fleksy flaw): a word saved with a capital (e.g. at sentence star
 - Comma key on the main layer: optional, enabled or disabled in the app. Claude's call: off by default, matching Fleksy's layout.
 - Next-word predictions and emoji suggestions in the suggestion bar: later phase, not v1.
 - Search icon (GIFs, Spotify and similar): not wanted; non-goal.
-- Suggestion bar content (decided by the user): three slots with candidates for the word currently being typed only, never for a previously focused word or a word the cursor was moved into. After a space the bar is empty in v1 (next-word predictions are a later phase). Claude's call: swipe cycling does not drive the bar and no list position is highlighted in it.
+- Suggestion bar content (decided by the user): three slots with candidates for the word currently being typed only, never for a previously focused word or a word the cursor was moved into. What the bar shows in each mode (completions while typing, next-word predictions after a space, the swipe-cycle list) is specified in section 7 of `docs/superpowers/specs/2026-12-02-context-word-prediction-design.md`.
 
 ## Long-press popup (from the user's Fleksy screenshots)
 - Long-press on a key that has variants hides the normal keys and shows a horizontal strip of tiles over the top of the keyboard area (it may overlap the suggestion bar). On a key without variants the normal keys stay visible and only the pressed key and its row neighbors are drawn as the strip (confirmed by the `H` and `P` screenshots).
@@ -164,6 +164,8 @@ None, pending approval of this document.
 
 ## Czech spell-checker spike (2026-11-30)
 On the iOS 18.6 and 27.0 simulators `UITextChecker.availableLanguages` lists `cs_CZ`, but for Czech it never reports a misspelling and returns no guesses or completions. English guesses work; completions came back empty on both. Simulators can lack language assets, so this is **inconclusive** until run on a device (app, Debug build: Settings tab > "Debug: spell checker"). If Czech returns nothing there too, a bundled open-licensed word list is needed, as decided above.
+
+On the user's device (2026-12-02), Czech guesses work, including adding diacritics.
 
 ## Left to the builder
 Exact swipe distance and long-press timing thresholds; popup layout details; file format for word lists; compact Czech word-list source and format; accessibility labels.
