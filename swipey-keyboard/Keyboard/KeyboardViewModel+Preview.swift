@@ -8,6 +8,8 @@ extension KeyboardViewModel {
     ) -> KeyboardViewModel {
         let viewModel = KeyboardViewModel(
             editor: FakeTextEditor(),
+            candidateProvider: FakeCandidateProvider(),
+            userDictionary: FakeUserDictionaryStorage(),
             themeStorage: FakeThemeStorage(),
             settingsStorage: FakeSettingsStorage(),
             stateStorage: FakeKeyboardStateStorage(state: KeyboardState(activeLanguage: language)),

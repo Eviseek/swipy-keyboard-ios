@@ -162,5 +162,8 @@ iOS 17 (Claude's recommendation; nothing in the design needs a higher version). 
 ## Open items for the user
 None, pending approval of this document.
 
+## Czech spell-checker spike (2026-11-30)
+On the iOS 18.6 and 27.0 simulators `UITextChecker.availableLanguages` lists `cs_CZ`, but for Czech it never reports a misspelling and returns no guesses or completions. English guesses work; completions came back empty on both. Simulators can lack language assets, so this is **inconclusive** until run on a device (app, Debug build: Settings tab > "Debug: spell checker"). If Czech returns nothing there too, a bundled open-licensed word list is needed, as decided above.
+
 ## Left to the builder
 Exact swipe distance and long-press timing thresholds; popup layout details; file format for word lists; compact Czech word-list source and format; accessibility labels.
