@@ -13,4 +13,6 @@ nonisolated enum TouchEvent: Sendable, Equatable {
     case longPressBegan(KeySpec)
     case longPressMoved(xPosition: Double)
     case longPressEnded
+    /// One step of a held delete key.
+    case repeatDelete(DeleteUnit)
 }
