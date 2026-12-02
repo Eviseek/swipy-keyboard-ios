@@ -5,8 +5,9 @@ public nonisolated enum CandidateRanking {
     /// Completions of the typed letters, in the case shape of the typed word.
     public static func completions(typed: String, candidates: [Candidate], locale: Locale) -> [String] {
         let ordered = typed.count >= RankingTuning.ownWordsLeadFromLetters
-            ? sorted(candidates.filter(\.isUserWord)) + sorted(candidates.filter { !$0.isUserWord })
-            : sorted(candidates)
+            ? matchingTypedAccents(sorted(candidates.filter(\.isUserWord)), typed: typed, locale: locale)
+                + matchingTypedAccents(sorted(candidates.filter { !$0.isUserWord }), typed: typed, locale: locale)
+            : matchingTypedAccents(sorted(candidates), typed: typed, locale: locale)
         let shaped = shapeAndDeduplicate(ordered, typed: typed, locale: locale)
         return Array(capOwnWords(shaped).prefix(RankingTuning.completionLimit).map(\.word))
     }
@@ -15,7 +16,7 @@ public nonisolated enum CandidateRanking {
     public static func predictions(candidates: [Candidate]) -> [String] {
         let usable = candidates.filter { !$0.isUserWord || $0.pairScore != nil }
         var seen: Set<String> = []
-        let unique = sorted(usable).filter { seen.insert($0.word).inserted }
+        let unique = sorted(usable).filter { seen.insert(Folding.caseKey($0.word)).inserted }
         return Array(capOwnWords(unique).prefix(RankingTuning.completionLimit).map(\.word))
     }
 
@@ -34,8 +35,8 @@ public nonisolated enum CandidateRanking {
             EditDistance.between(folded, Folding.fold($0.word, locale: locale)) <= limit
         }
         let rest = shapeAndDeduplicate(sorted(close) + sorted(guesses), typed: typed, locale: locale)
-        var seen: Set<String> = [typed]
-        return (completions + rest.map(\.word)).filter { seen.insert($0).inserted }
+        var seen: Set<String> = [Folding.caseKey(typed)]
+        return (completions + rest.map(\.word)).filter { seen.insert(Folding.caseKey($0)).inserted }
     }
 }
 
@@ -74,16 +75,26 @@ private nonisolated extension CandidateRanking {
         return run.map { $0.isUserWord ? (own.next() ?? $0) : $0 }
     }
 
-    /// Case-shapes the words, then drops repeats, the typed word itself and multi-word guesses.
+    /// When the typed text holds diacritics, words that start with exactly those letters go first.
+    /// A stable partition: nothing is dropped and each part keeps its order.
+    static func matchingTypedAccents(_ ordered: [Candidate], typed: String, locale: Locale) -> [Candidate] {
+        guard Folding.hasDiacritics(typed, locale: locale) else { return ordered }
+        let prefix = Folding.caseKey(typed)
+        let matches = ordered.filter { Folding.caseKey($0.word).hasPrefix(prefix) }
+        return matches + ordered.filter { !Folding.caseKey($0.word).hasPrefix(prefix) }
+    }
+
+    /// Case-shapes the words, then drops repeats (ignoring case, not accents), the typed word itself
+    /// and multi-word guesses.
     static func shapeAndDeduplicate(_ candidates: [Candidate], typed: String, locale: Locale) -> [Candidate] {
-        var seen: Set<String> = [typed]
+        var seen: Set<String> = [Folding.caseKey(typed)]
         return candidates.compactMap { candidate in
             var shaped = candidate
             shaped.word = CaseMatching.apply(
                 shapeOf: typed, to: candidate.word, isUserWord: candidate.isUserWord, locale: locale
             )
             let isUsable = !shaped.word.contains(where: \.isWhitespace)
-            return isUsable && seen.insert(shaped.word).inserted ? shaped : nil
+            return isUsable && seen.insert(Folding.caseKey(shaped.word)).inserted ? shaped : nil
         }
     }
 
