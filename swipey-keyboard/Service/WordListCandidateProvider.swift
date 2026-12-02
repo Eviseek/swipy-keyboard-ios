@@ -20,10 +20,10 @@ final class WordListCandidateProvider: CandidateProvider {
 
     func completions(for partialWord: String, after previous: PreviousWord, language: Language) -> [String] {
         let list = wordList(language)
-        let typed = Self.fold(partialWord, language)
+        let typed = Folding.fold(partialWord, locale: language.locale)
         let fromList = list?.completions(prefix: partialWord, limit: Self.listLimit) ?? []
         var candidates = fromList.map { candidate($0, list: list, previous: previous) }
-        let own = words(language).filter { Self.fold($0, language).hasPrefix(typed) }
+        let own = words(language).filter { Folding.fold($0, locale: language.locale).hasPrefix(typed) }
         candidates += own.map { ownCandidate($0, list: list, previous: previous) }
         if fromList.count < Self.minListCompletions {
             let system = checker.completions(
@@ -39,13 +39,13 @@ final class WordListCandidateProvider: CandidateProvider {
     func predictions(after previous: PreviousWord, language: Language) -> [String] {
         guard let list = wordList(language) else { return [] }
         let followers = list.followers(of: previous)
-        let ownFolded = Set(words(language).map { Self.fold($0, language) })
+        let ownFolded = Set(words(language).map { Folding.fold($0, locale: language.locale) })
         let candidates = followers.map {
             Candidate(
                 word: $0.word.word,
                 frequency: $0.word.frequency,
                 pairScore: $0.pairScore,
-                isUserWord: ownFolded.contains(Self.fold($0.word.word, language))
+                isUserWord: ownFolded.contains(Folding.fold($0.word.word, locale: language.locale))
             )
         }
         return CandidateRanking.predictions(candidates: candidates)
@@ -117,10 +117,6 @@ private extension WordListCandidateProvider {
         }
         guard let url = Bundle.main.url(forResource: "wordlist-\(code)", withExtension: "bin") else { return nil }
         return try? WordList(contentsOf: url)
-    }
-
-    static func fold(_ word: String, _ language: Language) -> String {
-        word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: language.locale)
     }
 
     static func range(of word: String) -> NSRange {
