@@ -15,6 +15,11 @@ import Observation
         self.settingsStorage = settingsStorage
     }
 
+    /// Languages with more than one layout to choose from.
+    var languagesWithLayoutChoice: [Language] {
+        Language.allCases.filter { $0.layoutVariants.count > 1 }
+    }
+
     func load() {
         savedSettings = settingsStorage.load()
         settings = savedSettings

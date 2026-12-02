@@ -3,7 +3,7 @@ import Foundation
 public nonisolated enum LayoutProvider {
     public static func layout(
         language: Language,
-        czechVariant: CzechLayoutVariant,
+        variant: LayoutVariant,
         layer: LayoutLayer,
         shifted: Bool,
         commaKey: Bool,
@@ -12,7 +12,7 @@ public nonisolated enum LayoutProvider {
         var rows: [[KeySpec]]
         switch layer {
         case .letters:
-            rows = letterRows(language: language, czechVariant: czechVariant, shifted: shifted)
+            rows = letterRows(language: language, variant: variant, shifted: shifted)
         case .numbers:
             rows = characterRows(LayoutData.numbers, thirdRowSwitch: .symbols)
         case .symbols:
@@ -24,12 +24,11 @@ public nonisolated enum LayoutProvider {
 
     private static func letterRows(
         language: Language,
-        czechVariant: CzechLayoutVariant,
+        variant: LayoutVariant,
         shifted: Bool
     ) -> [[KeySpec]] {
-        let isQwertz = language == .czech && czechVariant == .qwertz
-        let variants = language == .czech ? LayoutData.czechVariants : [:]
-        var rows = (isQwertz ? LayoutData.qwertz : LayoutData.qwerty).map { row in
+        let variants = LayoutData.letterVariants(for: language)
+        var rows = LayoutData.letters(for: variant).map { row in
             row.map { character in
                 letterKey(String(character), variants: variants, shifted: shifted, locale: language.locale)
             }

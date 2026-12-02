@@ -58,7 +58,7 @@ import Observation
     var layout: KeyboardLayout {
         LayoutProvider.layout(
             language: language,
-            czechVariant: settings.czechVariant,
+            variant: settings.layoutVariant(for: language),
             layer: layer,
             shifted: shift == .on,
             commaKey: settings.commaKey,
@@ -144,7 +144,7 @@ import Observation
     }
 
     func switchLanguage() {
-        language = language == .english ? .czech : .english
+        language = language.next
         var state = stateStorage.load()
         state.activeLanguage = language
         // Without Full Access nothing can be saved; the language then lasts until the keyboard closes.

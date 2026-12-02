@@ -481,14 +481,14 @@
         }
       }
     },
-    "settingsCzechLayout" : {
-      "comment" : "Settings picker: QWERTY or QWERTZ for the Czech keyboard.",
+    "settingsLanguageLayout" : {
+      "comment" : "Settings picker: the letter arrangement (QWERTY, QWERTZ) of one language. %@ is the language name, e.g. Czech.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Czech layout"
+            "value" : "%@ layout"
           }
         }
       }
