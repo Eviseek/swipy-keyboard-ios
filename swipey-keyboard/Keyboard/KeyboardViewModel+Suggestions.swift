@@ -7,7 +7,7 @@ extension KeyboardViewModel {
         guard let word = focusedWord(in: context) else { return }
         // The list is only needed when a new cycle starts.
         let candidates = cycler.position == 0
-            ? [word.text] + candidateProvider.candidates(for: word.text, language: language)
+            ? [word.text] + candidateProvider.candidates(for: word.text, after: .sentenceStart, language: language)
             : []
         apply(cycler.down(candidates: candidates), to: word, in: context)
     }

@@ -186,7 +186,7 @@ import Observation
               typingContext?.isSamePlace(as: context) == true,
               let word = TypingWord.current(in: context)
         else { return [] }
-        let words = candidateProvider.completions(for: word, language: language)
+        let words = candidateProvider.completions(for: word, after: .sentenceStart, language: language)
         return Array(words.prefix(SuggestionBarView.slotCount))
     }
 }
