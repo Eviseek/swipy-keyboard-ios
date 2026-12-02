@@ -19,11 +19,11 @@ The user's favorite keyboard, Fleksy, was cancelled. They want an iOS keyboard t
 - A numbers/symbols layer reached by a `123` key, defined as layout data like the letter layers.
 - Containing app manages: user word list, themes, layout choice, popup placement.
 - Themes: background, foreground and accent color (accent used for pressed-key feedback), no images. The pressed-key popup and its short trail are the only motion. User picks one theme, or one for light and one for dark mode (dark theme optional; if unset, the light theme is used in both).
-- No haptics, so no Full Access in v1. The keyboard makes no network calls.
+- Full Access is on (`RequestsOpenAccess = YES`), because without it the keyboard can neither read nor write the App Group: no themes, settings or saved words from the app, and no saving added words or the active language. No haptics in v1. The keyboard makes no network calls; with Full Access on, iOS no longer enforces this, so the code must. If the user has not allowed Full Access (`hasFullAccess`), typing keeps working on built-in defaults, and onboarding asks the user to allow it.
 
 ## Non-goals
 - No images, animations or rich theming in v1.
-- No network, no Full Access, no haptics in v1.
+- No network and no haptics in v1.
 - No languages beyond Czech and English in v1.
 - Not matching Fleksy's prediction quality or "forgiving taps" in v1.
 
@@ -38,7 +38,7 @@ The user's favorite keyboard, Fleksy, was cancelled. They want an iOS keyboard t
 - Text access only through `textDocumentProxy`; its context before the cursor can be limited or nil in some host apps.
 - Secure and password fields always use the system keyboard.
 - A way to switch keyboards (`advanceToNextInputMode`) is required. Draw a globe key only when `needsInputModeSwitchKey` is true; on iPhones where the system draws its own globe below the keyboard, the keyboard does not.
-- Developer is a junior iOS developer who writes the implementation; Claude explains and reviews. Claude may take over later at the developer's request.
+- Claude writes the implementation; the user (a junior iOS developer) reviews, runs device checks and decides. Claude explains its choices.
 - Deployment target: iOS 17 (see Deployment target).
 
 ## Approaches considered (touch handling)
@@ -58,11 +58,11 @@ Chosen: B, with C kept in mind. Reason: gestures are the main feature and need o
 5. **Text actions.** Operate on `textDocumentProxy`: read last word from `documentContextBeforeInput` (handle nil), replace word via repeated `deleteBackward()` then `insertText()`, delete last word, move cursor with `adjustTextPosition(byCharacterOffset:)`.
 6. **Suggestion engine.** Starts with `UITextChecker` (`guesses`, `completions`) for the current language. Interface kept narrow so a frequency-ranked custom list can replace or supplement it later. `UITextChecker` Czech availability must be verified on a device via `availableLanguages`.
 7. **User dictionary.** Own word list stored as files in the App Group container (not `UITextChecker.learnWord`), per language. Simple, clean format so the later AI cleanup can read it.
-8. **Containing app.** Onboarding (how to enable the keyboard), word list management, theme editor (two colors; one or light/dark), layout choice (QWERTY/QWERTZ), popup placement setting. Settings shared via App Group.
+8. **Containing app.** Onboarding (how to enable the keyboard), word list management, theme editor (background, foreground, accent; one theme or light/dark), layout choice (QWERTY/QWERTZ), popup placement setting. Settings shared via App Group.
 9. **Language switch.** Space-bar swipe swaps layout and dictionary between Czech and English. Globe key remains for switching keyboards.
 
 ### Themes
-A theme is `{background, foreground}` stored as RGBA or hex (SwiftUI `Color` is not `Codable`). Setting = light theme + optional dark theme. Extension reads appearance from its trait collection; behavior must be tested on a device because keyboards can follow the host field's appearance. Contrast check in the app is a nice-to-have.
+A theme is `{background, foreground, accent}` stored as RGBA or hex (SwiftUI `Color` is not `Codable`). Setting = light theme + optional dark theme. Extension reads appearance from its trait collection; behavior must be tested on a device because keyboards can follow the host field's appearance. Contrast check in the app is a nice-to-have.
 
 ### Build order (each step testable on a phone)
 1. Keyboard shell: English QWERTY from layout data, taps, shift, delete, space, globe.
@@ -80,14 +80,14 @@ A theme is `{background, foreground}` stored as RGBA or hex (SwiftUI `Color` is 
 AI word-list cleanup in the containing app only. Calls Claude Sonnet (`claude-sonnet-5-5`) over HTTPS with `URLSession` (no official Swift SDK) using the user's own API key stored in the Keychain; spending limit set in the provider console. The call sits behind a protocol so a backend proxy plus StoreKit paywall can replace it if the app is ever published. Send the list in chunks, request structured JSON with a reason and confidence per suggestion, check `stop_reason`, do not send sampling parameters. Suggestions are shown for the user to approve; nothing is added or deleted automatically. Cloud use is opt-in and sends only the word list.
 
 ## Decided by the user
-Native extension; touch approach B; Czech and English; QWERTY default with QWERTZ option; diacritics by long-press; user-adjustable popup placement; hideable suggestion bar; the five gestures above; no haptics; add-word gesture works blind; themes bg/fg only with one-or-two themes; wordlist and themes in containing app; AI cleanup in phase two with Sonnet and own key; the user writes the code.
+Native extension; touch approach B; Czech and English; QWERTY default with QWERTZ option; diacritics by long-press; user-adjustable popup placement; hideable suggestion bar; the five gestures above; no haptics; Full Access on so the keyboard can save words; add-word gesture works blind; themes with background, foreground and accent only, one or two themes; wordlist and themes in containing app; AI cleanup in phase two with Sonnet and own key; Claude writes the code.
 
 ## Claude's calls (user can overrule)
-`UITextChecker` first; word list in own App Group files; layouts as data; build order; no Full Access in v1; Keychain storage and protocol boundary for the AI call; hex/RGBA theme storage.
+`UITextChecker` first; word list in own App Group files; layouts as data; build order; Keychain storage and protocol boundary for the AI call; hex/RGBA theme storage.
 
 Added after builder check (Claude's calls, user can overrule):
 - "Word" = letters incl. Czech diacritics, with apostrophes/hyphens inside the word. Trailing spaces and punctuation (including the auto-inserted space) are skipped when finding a word. Which word is focused: see "Focused word". If `documentContextBeforeInput` is nil or empty, gestures do nothing (no fallback).
-- Active language is global, persisted in the App Group, and survives between fields. Czech and English are one keyboard entry in the system list.
+- Active language is global, persisted in the App Group, and survives between fields. It lives in a keyboard-state file that only the extension writes, separate from the settings file that only the app writes, so neither overwrites the other. Czech and English are one keyboard entry in the system list.
 - Theme follows the keyboard's own trait collection (system appearance); if a host forces another appearance, that's accepted for v1.
 - User-added words are merged into suggestions and ranked first, then `UITextChecker` results.
 - If `UITextChecker` has no usable Czech: verify first (spike at build step 3). If missing, bundle a compact open-licensed Czech word list, memory-mapped; English-only suggestions are not acceptable for v1.

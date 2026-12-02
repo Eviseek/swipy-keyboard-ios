@@ -4,19 +4,22 @@
 
 **Goal:** Build the iOS keyboard (containing app + keyboard extension) described in the design doc: Fleksy-style swipe gestures, Czech/English, user dictionary, themes.
 
-**Architecture:** Three targets. `Swipekey` (containing app, MVVM per the project rules), `SwipekeyKeyboard` (keyboard extension; SwiftUI view hosted in a `UIInputViewController`), and `KeyboardCore` (local Swift package shared by both). All text logic is pure functions over a `TextContext` value that return `[TextEdit]`; the extension is the only code that touches `textDocumentProxy`. One touch surface (`DragGesture(minimumDistance: 0)`) classifies every touch.
+**Architecture:** Three targets. `swipy-keyboard-ios` (containing app, MVVM per the project rules), `swipey-keyboard` (keyboard extension; SwiftUI view hosted in a `UIInputViewController`), and `KeyboardCore` (local Swift package shared by both). All text logic is pure functions over a `TextContext` value that return `[TextEdit]`; the extension is the only code that touches `textDocumentProxy`. One touch surface (`DragGesture(minimumDistance: 0)`) classifies every touch.
 
 **Tech Stack:** Swift 6 (default MainActor isolation), SwiftUI, UIKit only for `UIInputViewController`, `UITextChecker`, App Group files (JSON), iOS 17.
 
-**Spec:** `/Users/evachlpikova/Documents/Keyboard/design.md` (read it first; this plan only records decisions the spec leaves open). "Swipekey" is a working name, renameable.
+**Spec:** `design.md` in the repo root (read it first; this plan only records decisions the spec leaves open). "Swipy" is a working name, renameable.
+
+**Who builds it:** Claude writes all code in this project; the user reviews, runs device checks and decides.
 
 ## Global Constraints
 
-- Deployment target iOS 17. No network and no Full Access in v1 (`RequestsOpenAccess = NO`); no haptics.
+- Deployment target iOS 17. No network and no haptics in v1. Full Access is on (`RequestsOpenAccess = YES`): without it the extension can neither read nor write the App Group, so it would not see themes, settings or the user dictionary. No networking code in the extension or `KeyboardCore`. When `hasFullAccess` is false, typing still works on built-in defaults (default theme and settings, no user words, language not persisted), and onboarding tells the user to allow Full Access.
 - Build settings in all targets and the package: language mode Swift 6, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `SWIFT_APPROACHABLE_CONCURRENCY = YES`. Package: `.defaultIsolation(MainActor.self)`. Value types crossing boundaries are `nonisolated` and explicitly `Sendable` (`.claude/rules/concurrency.md`).
-- Follow the project rules in `/Users/evachlpikova/Documents/Keyboard/.claude/rules/` (folder structure, screen-state, shared-state, ui-patterns, design-tokens, text-styling, localization, navigation, swiftlint). Notable: `Container` passed through `init`; view models `@Observable`, no `import SwiftUI`, owned via `@State`; `Spacing`/`CornerRadius` caseless enums; explicit stack `spacing:`; `Spacer(minLength:)`; view properties at most 30 lines; named closure arguments; symbolic localization keys with translator comments; no calculations in views.
+- Follow the project rules in `.claude/rules/` (folder structure, screen-state, shared-state, ui-patterns, design-tokens, text-styling, localization, navigation, swiftlint). Notable: `Container` passed through `init`; view models `@Observable`, no `import SwiftUI`, owned via `@State`; `Spacing`/`CornerRadius` caseless enums; explicit stack `spacing:`; `Spacer(minLength:)`; view properties at most 30 lines; named closure arguments; symbolic localization keys with translator comments; no calculations in views.
 - Exception to the color rule: theme colors are user data (`RGBAColor`, stored in the App Group), not asset colors. The app's own chrome still uses asset colors. Key letters and language names are not localized; every other user-visible string is.
-- Shared data lives in the App Group `group.com.<your-bundle-prefix>.swipekey` as JSON files, written only by the containing app except the user dictionary, which the extension also writes (swipe-up add).
+- Shared data lives in the App Group `group.app.eviseek.swipy` as JSON files. Each file has one writer, so the app and the keyboard never overwrite each other's changes: `theme.json` and `settings.json` are written only by the containing app; `keyboard-state.json` (active language, recent emoji) only by the extension. The user dictionary is the one file both write (the extension adds via swipe-up, the app removes), so its storage re-reads the file right before each change instead of saving a stale in-memory copy.
+- `Localizable.xcstrings` sits in the repo root, not in `Resources/`, because both targets share it.
 - Tests: none (user's standing preference: ask first, default no). Verification is `#Preview` per state and manual device checks. Pure logic stays in `KeyboardCore` so tests can be added later without refactoring. Commit only when the user says so.
 - Extension memory limit about 50 MB: no word list loaded fully into memory (memory-mapped file or on-demand lookups).
 
@@ -34,43 +37,44 @@ Behaviors the spec implies but no task exercises, most likely to bite first. Eac
 ## File Structure
 
 ```
-Keyboard/                               repo root
-├── Swipekey/                           containing app (rules: folder-structure.md)
-│   ├── App/        SwipekeyApp.swift, Container.swift
+swipy-keyboard-ios/                     repo root
+├── swipy-keyboard-ios/                 containing app (rules: folder-structure.md)
+│   ├── App/        swipy_keyboard_iosApp.swift, Container.swift
 │   ├── Scenes/     Onboarding/, Settings/, Themes/, WordList/
 │   ├── Library/    Constants/ (Spacing, CornerRadius), Extensions/, Views/ (ContentStateView, AsyncButton)
 │   ├── Service/    Fakes/ (#if DEBUG)
-│   └── Resources/  Assets.xcassets, Localizable.xcstrings, InfoPlist.xcstrings
-├── SwipekeyKeyboard/                   keyboard extension target
+│   ├── Debug/      CorePlaygroundView.swift (#if DEBUG previews of KeyboardCore logic)
+│   └── Resources/  Assets.xcassets, InfoPlist.xcstrings
+├── swipey-keyboard/                     keyboard extension target
 │   ├── KeyboardViewController.swift    UIInputViewController host
 │   ├── Keyboard/   KeyboardRootView, KeyboardViewModel, KeyView, SuggestionBarView, LongPressStripView, PressFeedbackView, EmojiPanelView
 │   ├── Touch/      TouchClassifier.swift, TouchEvent.swift
 │   └── Service/    ProxyTextEditor.swift (applies [TextEdit] to textDocumentProxy), TextCheckerCandidateProvider.swift
 └── KeyboardCore/                       local Swift package, no UIKit/SwiftUI
     └── Sources/KeyboardCore/
-        ├── Model/      RGBAColor, Theme, ThemeSetting, KeyboardSettings, Language, KeyboardLayout, KeySpec
+        ├── Model/      RGBAColor, Theme, ThemeSetting, KeyboardSettings, KeyboardState, Language, KeyboardLayout, KeySpec
         ├── Layouts/    LayoutProvider.swift + per-layout data
         ├── Text/       TextContext, TextEdit, WordFocus, TextActions, SmartPunctuation, CaseMatching
         ├── Suggestions/ CandidateProvider.swift, SuggestionCycler.swift
-        └── Storage/    ThemeStorage, SettingsStorage, UserDictionaryStorage (+ AppGroup file implementations)
+        └── Storage/    ThemeStorage, SettingsStorage, KeyboardStateStorage, UserDictionaryStorage (+ AppGroup file implementations)
 ```
 
 ---
 
-### Task 0: Project skeleton (YOU, in Xcode, about 30 minutes)
+### Task 0: Project skeleton (user, in Xcode; done except the device check)
 
-Claude cannot create the Xcode project or sign it; this needs Xcode and your developer account.
+Needed Xcode and the user's developer account, so the user set it up.
 
-**Files:** create the Xcode project `Swipekey` in `/Users/evachlpikova/Documents/Keyboard/`.
+**Files:** Xcode project `swipy-keyboard-ios.xcodeproj` in the repo root.
 
 **Interfaces:**
-- Produces: targets `Swipekey`, `SwipekeyKeyboard`, local package `KeyboardCore` (empty library), App Group capability on both targets.
+- Produces: targets `swipy-keyboard-ios`, `swipey-keyboard`, local package `KeyboardCore` (empty library), App Group `group.app.eviseek.swipy` on both targets.
 
-- [ ] **Step 1:** New iOS App `Swipekey` (SwiftUI, iOS 17 target). Add target "Custom Keyboard Extension" named `SwipekeyKeyboard`. Set `RequestsOpenAccess` to NO in its Info.plist.
-- [ ] **Step 2:** File > New > Package: `KeyboardCore` in the repo root; add it as a dependency of both targets.
-- [ ] **Step 3:** Apply the build settings from Global Constraints to all three. Add the App Group capability to both targets with the same group id.
-- [ ] **Step 4:** Add `Localizable.xcstrings` to the app and extension targets. Set `STRING_CATALOG_GENERATE_SYMBOLS` and `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` to YES.
-- [ ] **Step 5: Verify:** run on your iPhone, add the keyboard in Settings > General > Keyboard, switch to it in any text field: the default extension keyboard appears. Tell Claude the exact App Group id.
+- [x] **Step 1:** New iOS App `swipy-keyboard-ios` (SwiftUI, iOS 17 target). Add target "Custom Keyboard Extension" named `swipey-keyboard`. Set `RequestsOpenAccess` to YES in its Info.plist.
+- [x] **Step 2:** File > New > Package: `KeyboardCore` in the repo root; add it as a dependency of both targets.
+- [x] **Step 3:** Apply the build settings from Global Constraints to all three. Add the App Group capability to both targets with the same group id.
+- [x] **Step 4:** Add `Localizable.xcstrings` to the app and extension targets. Set `STRING_CATALOG_GENERATE_SYMBOLS` and `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` to YES.
+- [ ] **Step 5: Verify:** run on your iPhone, add the keyboard in Settings > General > Keyboard, allow Full Access, switch to it in any text field: the default extension keyboard appears.
 
 ### Task 1: KeyboardCore models and storage (the contract)
 
@@ -83,43 +87,44 @@ Claude cannot create the Xcode project or sign it; this needs Xcode and your dev
   - `struct ThemeSetting { light: Theme; dark: Theme? }`, `func theme(isDark: Bool) -> Theme` (dark falls back to light)
   - `enum Language: String { czech, english }`
   - `enum CzechLayoutVariant: String { qwerty, qwertz }`
-  - `struct KeyboardSettings { activeLanguage: Language; czechVariant: CzechLayoutVariant; smartPunctuation: Bool; commaKey: Bool; suggestionBarVisible: Bool; popupVerticalOffset: Double }` with defaults from the spec (smart punctuation on, comma key off, bar visible, offset 0)
-  - Protocols `ThemeStorage { func load() -> ThemeSetting; func save(_: ThemeSetting) throws }`, `SettingsStorage { load() -> KeyboardSettings; save(_:) throws }`, `UserDictionaryStorage { func words(language: Language) -> [String]; func add(_ word: String, language: Language) throws; func remove(_ word: String, language: Language) throws }`. Words stored lowercased with the language's locale; lookup ignores case.
-  - Implementation `AppGroupFileStorage` (one type conforming to all three, JSON files in the App Group container, initialized with the group id) and in-memory `Fake…Storage` types for previews (`#if DEBUG`).
+  - `struct KeyboardSettings { czechVariant: CzechLayoutVariant; smartPunctuation: Bool; commaKey: Bool; suggestionBarVisible: Bool; popupVerticalOffset: Double }` with defaults from the spec (smart punctuation on, comma key off, bar visible, offset 0). Written by the containing app only.
+  - `struct KeyboardState { activeLanguage: Language; recentEmoji: [String] }` with defaults (English, empty). Written by the extension only; the app may read it.
+  - Protocols `ThemeStorage { func load() -> ThemeSetting; func save(_: ThemeSetting) throws }`, `SettingsStorage { load() -> KeyboardSettings; save(_:) throws }`, `KeyboardStateStorage { load() -> KeyboardState; save(_:) throws }`, `UserDictionaryStorage { func words(language: Language) -> [String]; func add(_ word: String, language: Language) throws; func remove(_ word: String, language: Language) throws }`. Words stored lowercased with the language's locale; lookup ignores case.
+  - Implementation `AppGroupFileStorage` (one type conforming to all four, one JSON file per protocol in the App Group container, initialized with the group id) and in-memory `Fake…Storage` types for previews (`#if DEBUG`).
 
-- [ ] **Step 1:** Implement the model types and the three protocols exactly as above.
-- [ ] **Step 2:** Implement `AppGroupFileStorage`: missing file returns defaults; a corrupt file returns defaults and is not overwritten until the next save.
-- [ ] **Step 3: Verify:** package builds for iOS; in a scratch `#Preview`, save a `ThemeSetting`, reload it, and see it equal.
+- [x] **Step 1:** Implement the model types and the four protocols exactly as above.
+- [x] **Step 2:** Implement `AppGroupFileStorage`: missing file, or no container access (no Full Access), returns defaults; a corrupt file returns defaults and is not overwritten until the next save. `add`/`remove` re-read the dictionary file before writing.
+- [x] **Step 3: Verify:** package builds for iOS; in the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, a `#Preview`, since the package has no SwiftUI), save a `ThemeSetting`, reload it, and see it equal.
 
 ### Task 2: Containing app shell
 
-**Files:** `Swipekey/App/SwipekeyApp.swift`, `Container.swift`; `Library/Constants/Spacing.swift`, `CornerRadius.swift`; `Library/Views/ContentStateView.swift`, `AsyncButton.swift`; `Model/Enums/ViewState.swift`, `Model/Errors/AppError.swift` (+ `LocalizedError` extension); `Service/Fakes/`.
+**Files:** `swipy-keyboard-ios/App/swipy_keyboard_iosApp.swift`, `Container.swift`; `Library/Constants/Spacing.swift`, `CornerRadius.swift`; `Library/Views/ContentStateView.swift`, `AsyncButton.swift`; `Model/Enums/ViewState.swift`, `Model/Errors/AppError.swift` (+ `LocalizedError` extension); `Service/Fakes/`.
 
 **Interfaces:**
 - Consumes: Task 1 storage protocols.
 - Produces: `final class Container { let themeStorage: ThemeStorage; let settingsStorage: SettingsStorage; let userDictionary: UserDictionaryStorage; init(themeStorage:settingsStorage:userDictionary:); static let preview: Container }`; `ViewState<Content>` and `AppError` as in `screen-state.md`; a root `TabView` with enum selection and one `NavigationStack` per tab, with placeholder scenes Settings, Themes, WordList.
 
-- [ ] **Step 1:** Implement the above per the rules files (tokens, `ContentStateView(state:retry:content:)`, `AsyncButton(action:label:)`).
-- [ ] **Step 2: Verify:** app launches, three tabs show placeholder screens, previews render with `Container.preview`.
+- [x] **Step 1:** Implement the above per the rules files (tokens, `ContentStateView(state:retry:content:)`, `AsyncButton(action:label:)`).
+- [x] **Step 2: Verify:** app launches, three tabs show placeholder screens, previews render with `Container.preview`.
 
 ### Task 3: Keyboard shell and layouts
 
 **Files:** `KeyboardCore/.../Model/KeyboardLayout.swift`, `Layouts/LayoutProvider.swift`; extension `KeyboardViewController.swift`, `Keyboard/KeyboardRootView.swift`, `KeyboardViewModel.swift`, `KeyView.swift`, `Touch/TouchClassifier.swift` (taps only for now).
 
 **Interfaces:**
-- Consumes: Task 1 settings/theme storage.
+- Consumes: Task 1 theme, settings and keyboard-state storage.
 - Produces:
-  - `enum KeyRole: Sendable, Equatable { letter(String), shift, delete, space, returnKey, numbers, emoji, globe, comma, period }`
-  - `struct KeySpec { role: KeyRole; variants: [String] }`, `struct KeyboardLayout { rows: [[KeySpec]] }`
   - `enum LayoutLayer { letters, numbers, symbols }`
-  - `LayoutProvider.layout(language: Language, czechVariant: CzechLayoutVariant, layer: LayoutLayer, shifted: Bool, commaKey: Bool) -> KeyboardLayout`: English QWERTY; Czech QWERTY and QWERTZ with the Czech variants from the spec (`á`, `č`, `ď`, `é`/`ě`, `í`, `ň`, `ó`, `ř`, `š`, `ť`, `ú`/`ů`, `ý`, `ž`); numbers and symbols layers; bottom row `123, emoji, space, period, return` (+ comma only if enabled).
+  - `enum KeyRole: Sendable, Equatable { letter(String), shift, delete, space, returnKey, layerSwitch(to: LayoutLayer), emoji, globe, comma, period }`. Layer switching follows the system keyboard: on letters the key reads `123` (to numbers); on numbers the shift position holds `#+=` (to symbols) and the bottom-left key reads `ABC` (to letters); on symbols the shift position holds `123` (back to numbers) and the bottom-left key reads `ABC`. Typing a space or return on numbers/symbols does not switch back (system behavior keeps the layer until `ABC`).
+  - `struct KeySpec { role: KeyRole; variants: [String] }`, `struct KeyboardLayout { rows: [[KeySpec]] }`
+  - `LayoutProvider.layout(language: Language, czechVariant: CzechLayoutVariant, layer: LayoutLayer, shifted: Bool, commaKey: Bool) -> KeyboardLayout`: English QWERTY; Czech QWERTY and QWERTZ with the Czech variants from the spec (`á`, `č`, `ď`, `é`/`ě`, `í`, `ň`, `ó`, `ř`, `š`, `ť`, `ú`/`ů`, `ý`, `ž`); numbers and symbols layers; letters bottom row `123, emoji, space, period, return` (+ comma only if enabled).
   - `@Observable final class KeyboardViewModel` with `theme: Theme`, `layout: KeyboardLayout`, `onTap(_ key: KeySpec)`; `TouchClassifier` resolves a touch location to a key from layout frames and reports `.tap(KeySpec)`.
   - `protocol TextEditing { func apply(_ edits: [TextEdit]) ; func context() -> TextContext }` implemented by `ProxyTextEditor` (Task 4 defines `TextEdit`/`TextContext`; here it only inserts and deletes).
 - Behaviors: the whole keyboard is one touch surface; a key fires on lift, never on a swipe. Globe key only when `needsInputModeSwitchKey` is true. Space bar label `◁ <Language name> ▷`. Theme from the trait collection's dark mode via `ThemeSetting.theme(isDark:)`.
 
 - [ ] **Step 1:** Implement layouts and `LayoutProvider` (data only).
 - [ ] **Step 2:** Implement view model, root view (subviews 30 lines or fewer), `KeyView`, the controller hosting the view, and the tap-only classifier.
-- [ ] **Step 3: Verify on device:** type English and Czech text in Notes; shift, delete, space, return, `123` layers, emoji key placeholder, dark mode switch recolors the keys.
+- [ ] **Step 3: Verify on device:** type English and Czech text in Notes; shift, delete, space, return, `123` / `#+=` / `ABC` layer switching, emoji key placeholder, dark mode switch recolors the keys.
 
 ### Task 4: Text engine (pure logic in KeyboardCore)
 
@@ -136,7 +141,7 @@ Claude cannot create the Xcode project or sign it; this needs Xcode and your dev
   - `CaseMatching.apply(shapeOf typed: String, to candidate: String, isUserWord: Bool, locale: Locale) -> String` per the spec's capitalization section.
 - `ProxyTextEditor` applies edits via `adjustTextPosition(byCharacterOffset:)`, `deleteBackward()`, `insertText(_:)` and reads context from both `documentContextBeforeInput` and `documentContextAfterInput`.
 
-- [ ] **Step 1:** Implement the pure types and functions from the spec's rules; one `#Preview`-driven scratch view in the package demo target listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
+- [ ] **Step 1:** Implement the pure types and functions from the spec's rules; extend the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, one `#Preview` per spec section; the package itself has no SwiftUI) listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
 - [ ] **Step 2:** Implement `ProxyTextEditor` and wire smart punctuation and auto-capitalization into key taps.
 - [ ] **Step 3: Verify on device:** type `Hello, how are you? I am fine.` and see automatic spaces and capitals; type `www.google.com` and `eva@gmail.com` with no stray spaces; double space makes `. `; URL field in Safari has smart punctuation off; a word with an emoji deletes whole.
 
@@ -147,7 +152,7 @@ Claude cannot create the Xcode project or sign it; this needs Xcode and your dev
 **Interfaces:**
 - Consumes: Tasks 3 and 4.
 - Produces: `enum TouchEvent { tap(KeySpec), swipeLeft, swipeRight, swipeUp, swipeDown, spaceSwipeLeft, spaceSwipeRight, spaceDrag(offsetCharacters: Int), longPressBegan(KeySpec), longPressMoved(xPosition: Double), longPressEnded }`. Rules: movement past a distance threshold cancels a pending long press and turns the touch into a swipe; direction decides vertical versus horizontal; a swipe starting on the space bar horizontally is the language swipe; up/down work from any row. Thresholds are constants in one `TouchThresholds` struct tuned on device.
-- Behaviors: swipe left and right call `TextActions.deleteWord`/`addDot`; space-bar horizontal swipe switches `activeLanguage` (saved to settings, layout and label update); space-bar long press then drag moves the cursor.
+- Behaviors: swipe left and right call `TextActions.deleteWord`/`addDot`; space-bar horizontal swipe switches `KeyboardState.activeLanguage` (saved through `KeyboardStateStorage`, layout and label update); space-bar long press then drag moves the cursor.
 
 - [ ] **Step 1:** Implement the classifier and event routing.
 - [ ] **Step 2: Verify on device:** every horizontal swipe case in the spec's "Horizontal swipes" section; a swipe never types the letter it started on; nil-context field (Safari URL bar) swipes do nothing and do not crash; language switch persists after the keyboard is dismissed and reopened.
@@ -182,20 +187,20 @@ Claude cannot create the Xcode project or sign it; this needs Xcode and your dev
 
 ### Task 8: Containing app settings and onboarding
 
-**Files:** `Swipekey/Scenes/Settings/`, `Scenes/Onboarding/` (View + ViewModel each).
+**Files:** `swipy-keyboard-ios/Scenes/Settings/`, `Scenes/Onboarding/` (View + ViewModel each).
 
 **Interfaces:**
 - Consumes: Task 2 container and Task 1 storages.
-- Produces: settings screen controlling layout variant, smart punctuation, comma key, suggestion bar visibility, popup vertical offset; onboarding explaining how to enable the keyboard (open Settings), with a test text field.
+- Produces: settings screen controlling layout variant, smart punctuation, comma key, suggestion bar visibility, popup vertical offset; onboarding explaining how to enable the keyboard and allow Full Access (open Settings), why Full Access is needed (themes, settings and saved words; nothing leaves the device), with a test text field.
 
 - [ ] **Step 1:** Implement both scenes per the rules; every string localized with a translator comment.
 - [ ] **Step 2: Verify on device:** toggling each setting changes the keyboard immediately after reopening it.
 
 ### Task 9: Themes scene
 
-Claude builds this (the user is building a separate small-scale keyboard on their own, see the mini project notes in the conversation). Needs Tasks 1 and 2.
+Needs Tasks 1 and 2.
 
-**Files:** `Swipekey/Scenes/Themes/ThemesView.swift`, `ThemesViewModel.swift`; `Library/Extensions/Color+Extensions.swift` (convert `RGBAColor` to `Color` and back); `Library/Extensions/RGBAColor+Extensions.swift` (contrast ratio).
+**Files:** `swipy-keyboard-ios/Scenes/Themes/ThemesView.swift`, `ThemesViewModel.swift`; `Library/Extensions/Color+Extensions.swift` (convert `RGBAColor` to `Color` and back); `Library/Extensions/RGBAColor+Extensions.swift` (contrast ratio).
 
 **Interfaces:**
 - Consumes: `ThemeStorage`, `ThemeSetting`, `Theme`, `RGBAColor`; `container.themeStorage` (previews use `FakeThemeStorage`).
@@ -207,7 +212,7 @@ Claude builds this (the user is building a separate small-scale keyboard on thei
 
 ### Task 10: Word list scene
 
-**Files:** `Swipekey/Scenes/WordList/` (View + ViewModel); `Service/` if a store is needed.
+**Files:** `swipy-keyboard-ios/Scenes/WordList/` (View + ViewModel); `Service/` if a store is needed.
 
 **Interfaces:**
 - Consumes: `UserDictionaryStorage`. Because the keyboard adds words while the app is closed, the scene reloads on every foreground and shows `ViewState<[String]>` per language.
@@ -220,7 +225,7 @@ Claude builds this (the user is building a separate small-scale keyboard on thei
 
 **Files:** `Keyboard/EmojiPanelView.swift`; emoji data file in the extension; `KeyRole.emoji` wiring.
 
-- [ ] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in the App Group, a key to return to letters.
+- [ ] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in `KeyboardState.recentEmoji` through `KeyboardStateStorage`, an `ABC` key to return to letters.
 - [ ] **Step 2: Verify on device:** open from the emoji key, insert, recents update, memory stays under the limit.
 
 ---
