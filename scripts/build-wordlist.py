@@ -92,10 +92,11 @@ def count_surfaces(paths):
 
 
 def group_words(stats):
-    """Merge surfaces by folded form. Returns folded -> (count, display)."""
+    """Merge surfaces that differ only in case. Returns lowercase key -> (count, display).
+    Words that differ in diacritics (`ze`/`že`) stay separate records."""
     groups = defaultdict(list)
     for surface, (total, mid) in stats.items():
-        groups[fold(surface)].append((surface, total, mid))
+        groups[surface.lower()].append((surface, total, mid))
     words = {}
     for key, surfaces in groups.items():
         total = sum(s[1] for s in surfaces)
@@ -109,7 +110,7 @@ def group_words(stats):
             for surface, count, _ in surfaces:
                 lowered[surface.lower()] += count
             display = lowered.most_common(1)[0][0]
-        if len(display.encode()) > 255 or len(key.encode()) > 255:
+        if len(display.encode()) > 255 or len(fold(key).encode()) > 255:
             continue
         words[key] = (total, display)
     return words
@@ -121,7 +122,7 @@ def count_pairs(paths, rank_of, start_id):
     for words in sentences(paths):
         previous = start_id
         for word in words:
-            current = rank_of.get(fold(word))
+            current = rank_of.get(word.lower())
             if current is None:
                 previous = None
                 continue
@@ -140,9 +141,10 @@ def pair_score(pair_count, previous_count):
 
 
 def serialize(ranked, pairs, start_count, word_limit, follower_limit, min_pair):
-    """ranked: list of (folded, display, count) by count desc. Returns bytes."""
+    """ranked: list of (lowercase key, display, count) by count desc. Returns bytes.
+    Records are sorted by folded bytes, then display bytes, so equal folded forms stay deterministic."""
     kept = ranked[:word_limit]
-    order = sorted(range(len(kept)), key=lambda r: kept[r][0].encode())
+    order = sorted(range(len(kept)), key=lambda r: (fold(kept[r][0]).encode(), kept[r][1].encode()))
     index_of_rank = {rank: index for index, rank in enumerate(order)}
     start_id = len(ranked)  # sentinel used when counting pairs
 
@@ -176,7 +178,8 @@ def serialize(ranked, pairs, start_count, word_limit, follower_limit, min_pair):
 
     records = bytearray()
     for index, rank in enumerate(order):
-        folded, display, count = kept[rank]
+        key, display, count = kept[rank]
+        folded = fold(key)
         start, number = emit(rank, count, follower_limit)
         records += struct.pack(
             "<IIBBBBI",
