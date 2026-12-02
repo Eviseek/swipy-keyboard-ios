@@ -26,6 +26,10 @@ extension KeyboardViewModel {
             longPressStrip?.select(atX: x)
         case .longPressEnded:
             insertSelectedTile()
+        case .repeatDelete(.character):
+            performTyping([.deleteBackward(count: 1)])
+        case .repeatDelete(.word):
+            performTyping(TextActions.deletePreviousWord(in: editor.context()))
         }
     }
 

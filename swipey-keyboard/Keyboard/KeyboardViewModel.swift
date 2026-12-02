@@ -87,11 +87,15 @@ import Observation
         theme = themeStorage.load().theme(isDark: isDark)
     }
 
-    /// A finger went down. Called repeatedly while it moves; only the first call counts.
+    /// A finger went down. The newest finger's key is the one marked; a key without a mark
+    /// clears the previous finger's, which fires the moment this one lands.
     func onPress(_ key: PlacedKey?) {
-        guard pressMark == nil, let key, let text = key.spec.typedText,
+        guard let key, let text = key.spec.typedText,
               key.spec.role != .space, key.spec.role != .returnKey
-        else { return }
+        else {
+            pressMark = nil
+            return
+        }
         pressCount += 1
         pressMark = PressMark(id: pressCount, text: text, frame: key.frame)
     }
