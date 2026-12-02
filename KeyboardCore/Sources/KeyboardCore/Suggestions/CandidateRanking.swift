@@ -46,18 +46,32 @@ private nonisolated extension CandidateRanking {
         return score
     }
 
-    /// Best score first, then the shorter word, then the input order.
+    /// Best score first. Equal scores keep the input order (so the spell checker's order survives),
+    /// except that saved words among them go shorter first, in the places saved words already hold.
     static func sorted(_ candidates: [Candidate]) -> [Candidate] {
-        candidates.enumerated()
+        let byScore = candidates.enumerated()
             .sorted { lhs, rhs in
                 let (left, right) = (score(lhs.element), score(rhs.element))
-                if left != right { return left > right }
-                if lhs.element.word.count != rhs.element.word.count {
-                    return lhs.element.word.count < rhs.element.word.count
-                }
-                return lhs.offset < rhs.offset
+                return left != right ? left > right : lhs.offset < rhs.offset
             }
             .map(\.element)
+        var result: [Candidate] = []
+        var start = 0
+        while start < byScore.count {
+            let end = byScore[start...].firstIndex { score($0) != score(byScore[start]) } ?? byScore.count
+            result += shortestOwnWordsFirst(Array(byScore[start ..< end]))
+            start = end
+        }
+        return result
+    }
+
+    /// Saved words swap among their own places only; other words stay where they are.
+    static func shortestOwnWordsFirst(_ run: [Candidate]) -> [Candidate] {
+        var own = run.filter(\.isUserWord).enumerated()
+            .sorted { ($0.element.word.count, $0.offset) < ($1.element.word.count, $1.offset) }
+            .map(\.element)
+            .makeIterator()
+        return run.map { $0.isUserWord ? (own.next() ?? $0) : $0 }
     }
 
     /// Case-shapes the words, then drops repeats, the typed word itself and multi-word guesses.
