@@ -118,7 +118,7 @@ import Observation
         case .delete:
             performTyping([.deleteBackward(count: 1)])
         case .shift:
-            shift = shift == .on ? .off : .on
+            setShift(shift == .on ? .off : .on)
         case .layerSwitch(let target):
             layer = target
             showsEmoji = false
@@ -184,6 +184,13 @@ import Observation
     private func refresh(for context: TextContext) {
         shift = SmartPunctuation.shouldShift(for: context, traits: editor.traits()) ? .on : .off
         bar = barContent(for: context)
+    }
+
+    /// A shift change outside `refresh` (the shift key). Predictions are cased by shift, so the bar is rebuilt
+    /// for the same text, and the shift the user chose is kept.
+    private func setShift(_ state: ShiftState) {
+        shift = state
+        bar = barContent(for: editor.context())
     }
 
     /// With the bar hidden nothing is looked up. Otherwise: a running cycle, completions of the
