@@ -2,13 +2,18 @@ import Foundation
 import KeyboardCore
 
 /// The single place that decides what a touch on the keyboard means. It follows one touch
-/// from `began` to `ended`.
+/// from `began` to `ended`; several fingers get one classifier each.
 nonisolated struct TouchClassifier: Sendable {
     var thresholds = TouchThresholds()
 
     private var touch: Touch?
 
     var isTracking: Bool { touch != nil }
+
+    /// How long the finger must stay down before `holdDelayPassed` is due.
+    var holdDelay: Duration {
+        touch?.startKey?.spec.role == .delete ? thresholds.deleteRepeatDelay : thresholds.longPressDelay
+    }
 
     mutating func began(at point: CGPoint, geometry: KeyboardGeometry) {
         touch = Touch(start: point, geometry: geometry)
@@ -21,7 +26,7 @@ nonisolated struct TouchClassifier: Sendable {
         case .pressing:
             if current.travel(to: point) >= thresholds.swipeDistance { current.phase = .swiping }
             return nil
-        case .swiping:
+        case .swiping, .repeatingDelete:
             return nil
         case .longPress:
             return .longPressMoved(xPosition: point.x)
@@ -32,19 +37,41 @@ nonisolated struct TouchClassifier: Sendable {
         }
     }
 
-    /// Called when the finger has stayed down for the long-press delay.
-    mutating func longPressDelayPassed(at point: CGPoint) -> TouchEvent? {
+    /// Called when the finger has stayed down for `holdDelay`.
+    mutating func holdDelayPassed(at point: CGPoint) -> TouchEvent? {
         guard var current = touch, current.phase == .pressing, let key = current.startKey else { return nil }
         defer { touch = current }
-        if key.spec.role == .space {
+        switch key.spec.role {
+        case .space:
             current.phase = .cursorDrag(reportedSteps: 0)
             current.dragOrigin = point.x
             return nil
+        case .delete:
+            current.phase = .repeatingDelete
+            return .repeatDelete(.character)
+        default:
+            // Only character keys have a long press; holding shift is still a tap.
+            guard key.spec.typedText != nil, key.spec.role != .returnKey else { return nil }
+            current.phase = .longPress
+            return .longPressBegan(key.spec)
         }
-        // Only character keys have a long press; holding shift or delete is still a tap.
-        guard key.spec.typedText != nil, key.spec.role != .returnKey else { return nil }
-        current.phase = .longPress
-        return .longPressBegan(key.spec)
+    }
+
+    /// Another finger came down. With two thumbs the next key usually lands before the
+    /// previous one lifts, so a key still being pressed fires now to keep the typed order.
+    /// A held delete stops. Afterwards `isTracking` says whether this touch is still alive.
+    mutating func anotherTouchBegan() -> TouchEvent? {
+        guard let current = touch else { return nil }
+        switch current.phase {
+        case .pressing:
+            touch = nil
+            return current.startKey.map { .tap($0.spec) }
+        case .repeatingDelete:
+            touch = nil
+            return nil
+        case .swiping, .longPress, .cursorDrag:
+            return nil
+        }
     }
 
     /// A key fires only here, so a swipe never types the key it started on.
@@ -56,7 +83,8 @@ nonisolated struct TouchClassifier: Sendable {
         case .pressing: return current.geometry.key(at: point).map { .tap($0.spec) }
         case .swiping: return swipe(current, to: point)
         case .longPress: return .longPressEnded
-        case .cursorDrag: return nil
+        // The repeat already deleted; lifting adds nothing.
+        case .cursorDrag, .repeatingDelete: return nil
         }
     }
 
@@ -96,5 +124,6 @@ private extension TouchClassifier {
         case swiping
         case longPress
         case cursorDrag(reportedSteps: Int)
+        case repeatingDelete
     }
 }

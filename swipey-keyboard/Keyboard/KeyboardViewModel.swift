@@ -13,8 +13,13 @@ import Observation
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
-    /// The character key being held down.
-    var longPressedKey: KeySpec?
+    private(set) var showsEmoji = false
+    var recentEmoji: [String] = []
+    /// Shown while a key is long-pressed.
+    var longPressStrip: LongPressStrip?
+    /// The character key under the finger right now.
+    private(set) var pressMark: PressMark?
+    private var pressCount = 0
 
     var cycler = SuggestionCycler()
     /// The text as the last suggestion swipe left it.
@@ -25,7 +30,7 @@ import Observation
     private let userDictionary: UserDictionaryStorage
     private let themeStorage: ThemeStorage
     private let settingsStorage: SettingsStorage
-    private let stateStorage: KeyboardStateStorage
+    let stateStorage: KeyboardStateStorage
     private let onNextKeyboard: () -> Void
     /// The text right after the keyboard added a space, to recognise `3. 1`.
     private var autoSpaceContext: TextContext?
@@ -64,9 +69,13 @@ import Observation
     /// Runs each time the keyboard appears, so changes made in the app are picked up.
     func onAppear(isDark: Bool) {
         settings = settingsStorage.load()
-        language = stateStorage.load().activeLanguage
+        let state = stateStorage.load()
+        language = state.activeLanguage
+        recentEmoji = state.recentEmoji
+        showsEmoji = false
         layer = .letters
-        longPressedKey = nil
+        longPressStrip = nil
+        pressMark = nil
         cycler.reset()
         typingContext = nil
         candidateProvider.reload()
@@ -76,6 +85,25 @@ import Observation
 
     func onAppearanceChanged(isDark: Bool) {
         theme = themeStorage.load().theme(isDark: isDark)
+    }
+
+    /// A finger went down. The newest finger's key is the one marked; a key without a mark
+    /// clears the previous finger's, which fires the moment this one lands.
+    func onPress(_ key: PlacedKey?) {
+        guard let key, let text = key.spec.typedText,
+              key.spec.role != .space, key.spec.role != .returnKey
+        else {
+            pressMark = nil
+            return
+        }
+        pressCount += 1
+        pressMark = PressMark(id: pressCount, text: text, frame: key.frame)
+    }
+
+    /// The finger lifted, or the system took the touch away.
+    func onRelease() {
+        pressMark = nil
+        longPressStrip = nil
     }
 
     /// The host's text or cursor changed.
@@ -93,10 +121,11 @@ import Observation
             shift = shift == .on ? .off : .on
         case .layerSwitch(let target):
             layer = target
+            showsEmoji = false
         case .globe:
             onNextKeyboard()
         case .emoji:
-            break // The emoji panel comes in a later change.
+            showsEmoji = true
         }
     }
 
@@ -141,7 +170,7 @@ import Observation
         performTyping([.insert(text)] + extra)
     }
 
-    private func performTyping(_ edits: [TextEdit]) {
+    func performTyping(_ edits: [TextEdit]) {
         typingContext = editor.context().applying(edits)
         perform(edits)
     }

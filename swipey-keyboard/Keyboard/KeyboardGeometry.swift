@@ -4,10 +4,12 @@ import KeyboardCore
 /// Turns a layout and a size into key frames, used both for drawing and for hit testing.
 nonisolated struct KeyboardGeometry: Sendable, Equatable {
     let rows: [[PlacedKey]]
+    let width: CGFloat
 
     var keys: [PlacedKey] { rows.flatMap(\.self) }
 
     init(layout: KeyboardLayout, size: CGSize) {
+        width = size.width
         let rowHeight = size.height / CGFloat(max(layout.rows.count, 1))
         rows = layout.rows.enumerated().map { index, row in
             Self.place(row, width: size.width, y: CGFloat(index) * rowHeight, height: rowHeight)

@@ -5,16 +5,29 @@ struct KeyboardRootView: View {
     let viewModel: KeyboardViewModel
 
     @State private var tracker = TouchTracker()
-    @GestureState private var isTouching = false
 
     var body: some View {
         VStack(spacing: 0) {
-            if viewModel.settings.suggestionBarVisible { suggestionBar }
-            keys
+            if viewModel.showsEmoji {
+                emojiPanel
+            } else {
+                if viewModel.settings.suggestionBarVisible { suggestionBar }
+                keys
+            }
         }
         .background(Color(viewModel.theme.background))
         // Keys sit where the layout data says, in every interface language.
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var emojiPanel: some View {
+        EmojiPanelView(
+            recent: viewModel.recentEmoji,
+            theme: viewModel.theme,
+            includesGlobe: viewModel.includesGlobe,
+            onEmoji: viewModel.onEmoji,
+            onKey: viewModel.onPanelKey
+        )
     }
 
     private var suggestionBar: some View {
@@ -30,17 +43,43 @@ struct KeyboardRootView: View {
 
     private func keyboard(_ geometry: KeyboardGeometry) -> some View {
         ZStack(alignment: .topLeading) {
+            keyCaps(geometry)
+            popups
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay {
+            // VoiceOver reaches the keys beneath; the surface is only for fingers.
+            TouchSurface(onTouch: { onSurfaceTouch($0, geometry: geometry) })
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func keyCaps(_ geometry: KeyboardGeometry) -> some View {
+        ZStack(alignment: .topLeading) {
             ForEach(Array(geometry.keys.enumerated()), id: \.offset) { _, key in
                 keyView(key)
+                    .opacity(viewModel.longPressStrip?.covers(key.spec) == true ? 0 : 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .gesture(touchGesture(geometry))
-        // A cancelled gesture never reaches `onEnded`.
-        .onChange(of: isTouching) { _, isTouching in
-            if !isTouching { tracker.cancel() }
+    }
+
+    @ViewBuilder private var popups: some View {
+        if let strip = viewModel.longPressStrip {
+            LongPressStripView(
+                strip: strip,
+                theme: viewModel.theme,
+                headroom: headroom,
+                verticalOffset: viewModel.settings.popupVerticalOffset
+            )
+        } else {
+            PressFeedbackView(current: viewModel.pressMark, theme: viewModel.theme, headroom: headroom)
         }
+    }
+
+    /// Popups may cover the suggestion bar.
+    private var headroom: CGFloat {
+        viewModel.settings.suggestionBarVisible ? KeyboardMetrics.suggestionBarHeight : 0
     }
 
     private func keyView(_ key: PlacedKey) -> some View {
@@ -48,28 +87,33 @@ struct KeyboardRootView: View {
             face: KeyFace(key.spec.role, language: viewModel.language, shift: viewModel.shift),
             accessibilityLabel: KeyFace.accessibilityLabel(for: key.spec.role),
             theme: viewModel.theme,
-            onActivate: { viewModel.onTap(key.spec) }
+            variants: key.spec.variants,
+            onActivate: { viewModel.onTap(key.spec) },
+            onVariant: { viewModel.onTap(KeySpec(role: .letter($0))) }
         )
         .padding(Spacing.space4)
         .frame(width: key.frame.width, height: key.frame.height)
         .offset(x: key.frame.minX, y: key.frame.minY)
     }
 
-    /// The one gesture over the whole keyboard.
-    private func touchGesture(_ geometry: KeyboardGeometry) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isTouching) { _, isTouching, _ in isTouching = true }
-            .onChanged { value in
-                tracker.changed(
-                    start: value.startLocation,
-                    location: value.location,
-                    geometry: geometry,
-                    send: viewModel.onTouch
-                )
-            }
-            .onEnded { value in
-                tracker.ended(location: value.location, send: viewModel.onTouch)
-            }
+    /// Every finger on the keyboard passes through here.
+    private func onSurfaceTouch(_ touch: SurfaceTouch, geometry: KeyboardGeometry) {
+        let send = { (event: TouchEvent) in viewModel.onTouch(event, geometry: geometry) }
+        switch touch.phase {
+        case .began:
+            viewModel.onPress(geometry.key(at: touch.location))
+            tracker.began(touch.id, at: touch.location, geometry: geometry, send: send)
+        case .moved:
+            tracker.moved(touch.id, to: touch.location, send: send)
+        case .ended:
+            tracker.ended(touch.id, at: touch.location, send: send)
+        case .cancelled:
+            tracker.cancel(touch.id)
+        }
+        // Feedback stays up while any finger is still down.
+        if touch.phase == .ended || touch.phase == .cancelled, tracker.isIdle {
+            viewModel.onRelease()
+        }
     }
 }
 

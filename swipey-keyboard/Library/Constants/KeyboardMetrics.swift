@@ -6,4 +6,12 @@ nonisolated enum KeyboardMetrics {
     static let rowHeight: CGFloat = 54
     static let compactRowHeight: CGFloat = 40
     static let suggestionBarHeight: CGFloat = 40
+    static let emojiCell: CGFloat = 40
+    static let emojiTabHeight: CGFloat = 40
+    /// How far long-press tiles rise, as a share of the key height.
+    static let selectedTileLift: CGFloat = 0.5
+    static let tileLift: CGFloat = 0.2
+    /// Popups kept on screen while they fade.
+    static let trailLength = 4
+    static let trailFadeSeconds = 0.35
 }
