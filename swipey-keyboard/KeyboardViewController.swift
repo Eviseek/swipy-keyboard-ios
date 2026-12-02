@@ -32,6 +32,16 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        viewModel.onTextChanged()
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        viewModel.onTextChanged()
+    }
+
     private var isDark: Bool {
         traitCollection.userInterfaceStyle == .dark
     }
@@ -40,6 +50,8 @@ final class KeyboardViewController: UIInputViewController {
         let storage = AppGroupFileStorage()
         return KeyboardViewModel(
             editor: ProxyTextEditor(controller: self),
+            candidateProvider: TextCheckerCandidateProvider(userDictionary: storage),
+            userDictionary: storage,
             themeStorage: storage,
             settingsStorage: storage,
             stateStorage: storage,
@@ -64,7 +76,9 @@ final class KeyboardViewController: UIInputViewController {
 
     private func updateHeight() {
         let isCompact = traitCollection.verticalSizeClass == .compact
-        let height = (isCompact ? KeyboardMetrics.compactRowHeight : KeyboardMetrics.rowHeight) * 4
+        let keys = (isCompact ? KeyboardMetrics.compactRowHeight : KeyboardMetrics.rowHeight) * 4
+        let bar = viewModel.settings.suggestionBarVisible ? KeyboardMetrics.suggestionBarHeight : 0
+        let height = keys + bar
         if let heightConstraint {
             heightConstraint.constant = height
             return

@@ -1,0 +1,74 @@
+public nonisolated enum TextActions {
+    /// Swipe left on the letter rows.
+    public static func deleteWord(in context: TextContext) -> [TextEdit] {
+        deleteWordAroundCursor(in: context) ?? deletePreviousWord(in: context)
+    }
+
+    /// Holding delete, once it deletes by word. Like `deleteWord`, but it never touches
+    /// the text after the cursor, as the system keyboard does.
+    public static func deletePreviousWord(in context: TextContext) -> [TextEdit] {
+        guard let last = context.before.last else { return [] }
+        if last == " " { return deleteBeforeSpace(in: context.before) }
+        if last.isWordCharacter {
+            return [.deleteBackward(count: trailingWordLength(of: context.before))]
+        }
+        return [.deleteBackward(count: 1)] // A lone mark or a line break.
+    }
+
+    /// Swipe right on the letter rows: adds a dot and a space.
+    public static func addDot(in context: TextContext) -> [TextEdit] {
+        let before = context.before
+        guard !before.isEmpty else { return [] }
+        if before.hasSuffix(". ") {
+            return [.deleteBackward(count: 1), .insert(". ")] // `good. ` grows into `good.. `
+        }
+        if before.hasSuffix(" "), before.dropLast().last?.isWordCharacter == true {
+            return [.deleteBackward(count: 1), .insert(". ")]
+        }
+        return [.insert(". ")]
+    }
+
+    /// Replaces the focused word and leaves the cursor after it and its space.
+    /// A space is never added when none follows.
+    public static func replaceFocusedWord(with replacement: String, in context: TextContext) -> [TextEdit] {
+        guard let word = WordFocus.focused(in: context) else { return [] }
+        let toEnd = word.startOffsetFromCursor + word.length
+        let trailing = word.trailingMarkCount + (word.endsWithSpace ? 1 : 0)
+        var edits: [TextEdit] = toEnd == 0 ? [] : [.moveCursor(by: toEnd)]
+        edits += [.deleteBackward(count: word.length), .insert(replacement)]
+        if trailing > 0 { edits.append(.moveCursor(by: trailing)) }
+        return edits
+    }
+}
+
+private nonisolated extension TextActions {
+    /// With the cursor strictly inside a word, the whole word and the space behind it go.
+    static func deleteWordAroundCursor(in context: TextContext) -> [TextEdit]? {
+        let characters = Array(context.before) + Array(context.after)
+        let cursor = context.before.count
+        let inside = WordRanges.find(in: characters).first { $0.lowerBound < cursor && cursor < $0.upperBound }
+        guard let word = inside else { return nil }
+        let space = word.upperBound < characters.count && characters[word.upperBound] == " " ? 1 : 0
+        return [
+            .moveCursor(by: word.upperBound + space - cursor),
+            .deleteBackward(count: word.count + space),
+        ]
+    }
+
+    static func deleteBeforeSpace(in before: String) -> [TextEdit] {
+        let rest = before.dropLast()
+        guard let previous = rest.last, !previous.isWhitespace else {
+            return [.deleteBackward(count: 1)] // Two spaces: one at a time.
+        }
+        if previous.isMark {
+            return [.deleteBackward(count: 2), .insert(" ")] // Drop the mark, keep the space.
+        }
+        return [.deleteBackward(count: 1 + trailingWordLength(of: String(rest)))]
+    }
+
+    static func trailingWordLength(of text: String) -> Int {
+        let characters = Array(text)
+        guard let word = WordRanges.find(in: characters).last, word.upperBound == characters.count else { return 0 }
+        return word.count
+    }
+}
