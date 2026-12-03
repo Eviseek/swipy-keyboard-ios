@@ -75,13 +75,21 @@ private nonisolated extension CandidateRanking {
         return run.map { $0.isUserWord ? (own.next() ?? $0) : $0 }
     }
 
-    /// When the typed text holds diacritics, words that start with exactly those letters go first.
+    /// Moves the words that fit the typed letters best to the front:
+    /// - typed with diacritics (`ně`): words that start with exactly those letters;
+    /// - typed without (`mas`): words that are the typed word once accents are added (`máš`),
+    ///   since the user most likely skipped the accents rather than stopped mid-word.
     /// A stable partition: nothing is dropped and each part keeps its order.
     static func matchingTypedAccents(_ ordered: [Candidate], typed: String, locale: Locale) -> [Candidate] {
-        guard Folding.hasDiacritics(typed, locale: locale) else { return ordered }
-        let prefix = Folding.caseKey(typed)
-        let matches = ordered.filter { Folding.caseKey($0.word).hasPrefix(prefix) }
-        return matches + ordered.filter { !Folding.caseKey($0.word).hasPrefix(prefix) }
+        let fits: (Candidate) -> Bool
+        if Folding.hasDiacritics(typed, locale: locale) {
+            let prefix = Folding.caseKey(typed)
+            fits = { Folding.caseKey($0.word).hasPrefix(prefix) }
+        } else {
+            let whole = Folding.fold(typed, locale: locale)
+            fits = { Folding.fold($0.word, locale: locale) == whole }
+        }
+        return ordered.filter(fits) + ordered.filter { !fits($0) }
     }
 
     /// Case-shapes the words, then drops repeats (ignoring case, not accents), the typed word itself
