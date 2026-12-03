@@ -24,6 +24,14 @@ final class KeyboardViewController: UIInputViewController {
         updateHeight()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // iOS holds back touches near the screen edges while it checks for its own edge swipes,
+        // so keys at the sides (shift, delete) got their touch late or together with the lift.
+        // The window exists only once the keyboard is on screen.
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+    }
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         // Only reliable once the keyboard is on screen, so it is read during layout.
