@@ -2,6 +2,17 @@
 
 Found while trying the first version on a device (2026-12-01). Not started.
 
+# Bugs
+
+## Held delete starts deleting about 1 second late
+
+Holding the delete key does nothing for about a second, then the repeat starts. It should start deleting immediately.
+
+- Found on a device (2026-12-03). The cause is not investigated yet.
+- Where to start: `swipey-keyboard/Touch/TouchThresholds.swift` (`deleteRepeatDelay`, 500 ms), `swipey-keyboard/Touch/TouchClassifier.swift` (holding delete waits for that delay, and lifting after a repeat deletes nothing more), and `swipey-keyboard/Touch/TouchTracker.swift` (`repeatDelete(send:)`, the repeat loop).
+- Open question: the configured delay is 500 ms, but the felt delay is about 1 s. Find out where the rest comes from before changing values.
+- Expected: the first character goes on touch-down, then a short pause, then the repeat, as the system keyboard does. A tap must still delete exactly one character.
+
 # Features
 
 ## Swipe down repairs missing diacritics and missing spaces
