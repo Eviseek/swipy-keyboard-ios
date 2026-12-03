@@ -43,7 +43,8 @@ public nonisolated enum CandidateRanking {
         var seen: Set<String> = [Folding.caseKey(typed)]
         let restWords = rest.map(\.word)
         let typos = closeWordsFirst ? closeWords + completions : completions + closeWords
-        return (typedIsKnown ? typos + restWords + splits : splits + typos + restWords).filter { seen.insert(Folding.caseKey($0)).inserted }
+        let ordered = typedIsKnown ? typos + restWords + splits : splits + typos + restWords
+        return ordered.filter { seen.insert(Folding.caseKey($0)).inserted }
     }
 }
 
