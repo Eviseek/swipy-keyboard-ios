@@ -22,6 +22,7 @@ public nonisolated enum CandidateRanking {
 
     /// Replacements for a finished word: its completions, then close own words, then spell-checker guesses;
     /// word splits go first for an unknown word, last for a known one.
+    // swiftlint:disable:next function_parameter_count
     public static func corrections(
         typed: String,
         completions: [String],
