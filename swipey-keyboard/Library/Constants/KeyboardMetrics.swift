@@ -17,6 +17,9 @@ nonisolated enum KeyboardMetrics {
     /// Popups kept on screen while they fade.
     static let trailLength = 4
     static let trailFadeSeconds = 0.35
+    /// How long a popup takes to glide back into its key once the finger lifts. Slower than the rise,
+    /// so the return reads as settling. The accent fades over the same time, so the color is gone as it lands.
+    static let popupReturnSeconds = 0.25
     /// The language name on the space bar is faint at rest, so it doesn't compete with the letters.
     static let languageNameRestOpacity = 0.25
     /// How long the name takes to fade back after a language switch.

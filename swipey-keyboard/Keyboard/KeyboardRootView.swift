@@ -5,6 +5,7 @@ struct KeyboardRootView: View {
     let viewModel: KeyboardViewModel
 
     @State private var tracker = TouchTracker()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,10 +59,19 @@ struct KeyboardRootView: View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(geometry.keys.enumerated()), id: \.offset) { _, key in
                 keyView(key, isBottomRow: geometry.isInBottomRow(key))
-                    .opacity(viewModel.longPressStrip?.covers(key.spec) == true ? 0 : 1)
+                    .opacity(isLifted(key) ? 0 : 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// A key that a popup or the long-press strip has lifted out leaves an empty spot behind,
+    /// so it isn't drawn twice. It returns once its popup has glided back down; with Reduce Motion
+    /// the popup doesn't glide, so the key returns at once.
+    private func isLifted(_ key: PlacedKey) -> Bool {
+        if let strip = viewModel.longPressStrip { return strip.covers(key.spec) }
+        if viewModel.pressMark?.frame == key.frame { return true }
+        return !reduceMotion && viewModel.returningMarks.contains { $0.frame == key.frame }
     }
 
     @ViewBuilder private var popups: some View {
@@ -73,7 +83,13 @@ struct KeyboardRootView: View {
                 verticalOffset: viewModel.settings.popupVerticalOffset
             )
         } else {
-            PressFeedbackView(current: viewModel.pressMark, theme: viewModel.theme, headroom: headroom)
+            PressFeedbackView(
+                current: viewModel.pressMark,
+                returning: viewModel.returningMarks,
+                theme: viewModel.theme,
+                headroom: headroom,
+                verticalOffset: viewModel.settings.popupVerticalOffset
+            )
         }
     }
 
@@ -89,6 +105,7 @@ struct KeyboardRootView: View {
             theme: viewModel.theme,
             // Bottom-row keys are drawn as caps so their edges show; the letter rows stay flat.
             fill: isBottomRow ? viewModel.theme.bottomRow : nil,
+            isPressed: viewModel.pressedKeys.contains(key),
             variants: key.spec.alternatives,
             faceOpacity: faceOpacity(of: key),
             onActivate: { viewModel.onTap(key.spec) },
@@ -120,6 +137,7 @@ struct KeyboardRootView: View {
         case .cancelled:
             tracker.cancel(touch.id)
         }
+        viewModel.onPressedKeysChanged(tracker.pressedKeys)
         // Feedback stays up while any finger is still down.
         if touch.phase == .ended || touch.phase == .cancelled, tracker.isIdle {
             viewModel.onRelease()
