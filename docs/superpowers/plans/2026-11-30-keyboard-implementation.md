@@ -122,8 +122,8 @@ Needed Xcode and the user's developer account, so the user set it up.
   - `protocol TextEditing { func apply(_ edits: [TextEdit]) ; func context() -> TextContext }` implemented by `ProxyTextEditor` (Task 4 defines `TextEdit`/`TextContext`; here it only inserts and deletes).
 - Behaviors: the whole keyboard is one touch surface; a key fires on lift, never on a swipe. Globe key only when `needsInputModeSwitchKey` is true. Space bar label `◁ <Language name> ▷`. Theme from the trait collection's dark mode via `ThemeSetting.theme(isDark:)`.
 
-- [ ] **Step 1:** Implement layouts and `LayoutProvider` (data only).
-- [ ] **Step 2:** Implement view model, root view (subviews 30 lines or fewer), `KeyView`, the controller hosting the view, and the tap-only classifier.
+- [x] **Step 1:** Implement layouts and `LayoutProvider` (data only).
+- [x] **Step 2:** Implement view model, root view (subviews 30 lines or fewer), `KeyView`, the controller hosting the view, and the tap-only classifier.
 - [ ] **Step 3: Verify on device:** type English and Czech text in Notes; shift, delete, space, return, `123` / `#+=` / `ABC` layer switching, emoji key placeholder, dark mode switch recolors the keys.
 
 ### Task 4: Text engine (pure logic in KeyboardCore)
@@ -141,8 +141,8 @@ Needed Xcode and the user's developer account, so the user set it up.
   - `CaseMatching.apply(shapeOf typed: String, to candidate: String, isUserWord: Bool, locale: Locale) -> String` per the spec's capitalization section.
 - `ProxyTextEditor` applies edits via `adjustTextPosition(byCharacterOffset:)`, `deleteBackward()`, `insertText(_:)` and reads context from both `documentContextBeforeInput` and `documentContextAfterInput`.
 
-- [ ] **Step 1:** Implement the pure types and functions from the spec's rules; extend the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, one `#Preview` per spec section; the package itself has no SwiftUI) listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
-- [ ] **Step 2:** Implement `ProxyTextEditor` and wire smart punctuation and auto-capitalization into key taps.
+- [x] **Step 1:** Implement the pure types and functions from the spec's rules; extend the app target's `Debug/CorePlaygroundView.swift` (`#if DEBUG`, one `#Preview` per spec section; the package itself has no SwiftUI) listing example inputs and resulting strings for every case in the spec's "Focused word", "Horizontal swipes", "Smart punctuation" and "Capitalization" sections.
+- [x] **Step 2:** Implement `ProxyTextEditor` and wire smart punctuation and auto-capitalization into key taps.
 - [ ] **Step 3: Verify on device:** type `Hello, how are you? I am fine.` and see automatic spaces and capitals; type `www.google.com` and `eva@gmail.com` with no stray spaces; double space makes `. `; URL field in Safari has smart punctuation off; a word with an emoji deletes whole.
 
 ### Task 5: Touch gestures
@@ -154,7 +154,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Produces: `enum TouchEvent { tap(KeySpec), swipeLeft, swipeRight, swipeUp, swipeDown, spaceSwipeLeft, spaceSwipeRight, spaceDrag(offsetCharacters: Int), longPressBegan(KeySpec), longPressMoved(xPosition: Double), longPressEnded }`. Rules: movement past a distance threshold cancels a pending long press and turns the touch into a swipe; direction decides vertical versus horizontal; a swipe starting on the space bar horizontally is the language swipe; up/down work from any row. Thresholds are constants in one `TouchThresholds` struct tuned on device.
 - Behaviors: swipe left and right call `TextActions.deleteWord`/`addDot`; space-bar horizontal swipe switches `KeyboardState.activeLanguage` (saved through `KeyboardStateStorage`, layout and label update); space-bar long press then drag moves the cursor.
 
-- [ ] **Step 1:** Implement the classifier and event routing.
+- [x] **Step 1:** Implement the classifier and event routing.
 - [ ] **Step 2: Verify on device:** every horizontal swipe case in the spec's "Horizontal swipes" section; a swipe never types the letter it started on; nil-context field (Safari URL bar) swipes do nothing and do not crash; language switch persists after the keyboard is dismissed and reopened.
 
 ### Task 6: Suggestions, cycling and user dictionary
@@ -171,7 +171,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - **Czech spike first:** check `UITextChecker.availableLanguages` for Czech on the device. If missing, bundle an open-licensed compact Czech list as a memory-mapped file and extend the provider; report the decision to the user before continuing.
 
 - [ ] **Step 1:** Czech spike as above; note the result in the design doc.
-- [ ] **Step 2:** Implement the provider, cycler, wiring and the bar.
+- [x] **Step 2:** Implement the provider, cycler, wiring and the bar.
 - [ ] **Step 3: Verify on device:** type `vivez `, swipe down repeatedly (list order, stops at end), swipe up back to the typed word, swipe up again to add it; mid-word swipe in an earlier word fixes it and the cursor ends after the word and space; added `vibez` is offered as `Vibez` after a capitalized `Vivez`; check memory in Instruments during a long session.
 
 ### Task 7: Long-press strip and pressed-key feedback
@@ -182,7 +182,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Consumes: `KeySpec.variants`, theme accent, `KeyboardSettings.popupVerticalOffset`.
 - Behaviors: exactly the spec's "Long-press popup" section (strip anchored at the key, variants to the right, neighbors for keys without variants, finger-slide selection, raised accent tile, lower darker neighbors, plain text beyond; keys hidden only when variants exist; right-edge handling) and the pressed-key popup with a short trail, none of it animating beyond that; respects Reduce Motion by dropping the trail.
 
-- [ ] **Step 1:** Implement both views and hook them to the classifier events.
+- [x] **Step 1:** Implement both views and hook them to the classifier events.
 - [ ] **Step 2: Verify on device:** hold `e`, `s`, `h`, `p` and compare with the user's screenshots; slide to select and release inserts the chosen character; uppercase variants with shift.
 
 ### Task 8: Containing app settings and onboarding
@@ -193,7 +193,7 @@ Needed Xcode and the user's developer account, so the user set it up.
 - Consumes: Task 2 container and Task 1 storages.
 - Produces: settings screen controlling layout variant, smart punctuation, comma key, suggestion bar visibility, popup vertical offset; onboarding explaining how to enable the keyboard and allow Full Access (open Settings), why Full Access is needed (themes, settings and saved words; nothing leaves the device), with a test text field.
 
-- [ ] **Step 1:** Implement both scenes per the rules; every string localized with a translator comment.
+- [x] **Step 1:** Implement both scenes per the rules; every string localized with a translator comment.
 - [ ] **Step 2: Verify on device:** toggling each setting changes the keyboard immediately after reopening it.
 
 ### Task 9: Themes scene
@@ -206,8 +206,8 @@ Needs Tasks 1 and 2.
 - Consumes: `ThemeStorage`, `ThemeSetting`, `Theme`, `RGBAColor`; `container.themeStorage` (previews use `FakeThemeStorage`).
 - Produces: a screen where the user edits background, foreground and accent (system `ColorPicker`), switches between "one theme" and "separate dark theme", sees a live sample of the keyboard colors, sees a contrast warning when foreground on background is too low, and the setting saves to `ThemeStorage`. The keyboard picks it up next time it appears.
 
-- [ ] **Step 1:** `ThemesViewModel` (`@Observable`, no `import SwiftUI`): holds the draft `ThemeSetting`, `useSeparateDarkTheme: Bool`, a computed `contrastWarning: LocalizedStringResource?`, `save()` via the async button.
-- [ ] **Step 2:** `ThemesView` with previews for: one theme, separate dark theme, low contrast.
+- [x] **Step 1:** `ThemesViewModel` (`@Observable`, no `import SwiftUI`): holds the draft `ThemeSetting`, `useSeparateDarkTheme: Bool`, a computed `contrastWarning: LocalizedStringResource?`, `save()` via the async button.
+- [x] **Step 2:** `ThemesView` with previews for: one theme, separate dark theme, low contrast.
 - [ ] **Step 3: Verify on device:** change colors, reopen the keyboard in Notes, both appearances match.
 
 ### Task 10: Word list scene
@@ -218,14 +218,14 @@ Needs Tasks 1 and 2.
 - Consumes: `UserDictionaryStorage`. Because the keyboard adds words while the app is closed, the scene reloads on every foreground and shows `ViewState<[String]>` per language.
 - Behaviors: list per language, search, delete (the only place words are removed), empty state.
 
-- [ ] **Step 1:** Implement scene and previews per state.
+- [x] **Step 1:** Implement scene and previews per state.
 - [ ] **Step 2: Verify on device:** add a word via swipe-up in the keyboard, switch to the app, see it; delete it, confirm the keyboard stops offering it.
 
 ### Task 11: Emoji panel
 
 **Files:** `Keyboard/EmojiPanelView.swift`; emoji data file in the extension; `KeyRole.emoji` wiring.
 
-- [ ] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in `KeyboardState.recentEmoji` through `KeyboardStateStorage`, an `ABC` key to return to letters.
+- [x] **Step 1:** Category grid of emoji from a compact bundled list (no network), recent emoji saved in `KeyboardState.recentEmoji` through `KeyboardStateStorage`, an `ABC` key to return to letters.
 - [ ] **Step 2: Verify on device:** open from the emoji key, insert, recents update, memory stays under the limit.
 
 ---

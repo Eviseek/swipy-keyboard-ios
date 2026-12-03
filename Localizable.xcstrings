@@ -1,14 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "commonComingSoon" : {
-      "comment" : "Placeholder text on a screen that is not built yet.",
+    "commonDelete" : {
+      "comment" : "Button that removes a saved word.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coming soon"
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "commonDone" : {
+      "comment" : "Button that closes a sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
           }
         }
       }
@@ -25,6 +37,18 @@
         }
       }
     },
+    "commonOK" : {
+      "comment" : "Button that closes an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "commonRetry" : {
       "comment" : "Button that repeats a failed loading.",
       "extractionState" : "manual",
@@ -33,6 +57,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "commonSave" : {
+      "comment" : "Button that saves the edited values.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "emojiCategoryActivity" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
+    "emojiCategoryFood" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food and drink"
+          }
+        }
+      }
+    },
+    "emojiCategoryNature" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals and nature"
+          }
+        }
+      }
+    },
+    "emojiCategoryObjects" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objects"
+          }
+        }
+      }
+    },
+    "emojiCategoryPeople" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People and gestures"
+          }
+        }
+      }
+    },
+    "emojiCategoryRecent" : {
+      "comment" : "VoiceOver label of the emoji tab with recently used emoji.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently used"
+          }
+        }
+      }
+    },
+    "emojiCategorySmileys" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smileys"
+          }
+        }
+      }
+    },
+    "emojiCategorySymbols" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols and flags"
+          }
+        }
+      }
+    },
+    "emojiCategoryTravel" : {
+      "comment" : "VoiceOver label of an emoji category tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel and places"
           }
         }
       }
@@ -85,14 +229,338 @@
         }
       }
     },
-    "keyboardNextKeyboardButton" : {
-      "comment" : "Temporary button in the keyboard extension that switches to the next system keyboard, until the real keyboard UI (Task 3) replaces it.",
+    "keyboardKeyDelete" : {
+      "comment" : "VoiceOver label of the keyboard's delete (backspace) key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Next Keyboard"
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "keyboardKeyEmoji" : {
+      "comment" : "VoiceOver label of the keyboard's emoji key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji"
+          }
+        }
+      }
+    },
+    "keyboardKeyGlobe" : {
+      "comment" : "VoiceOver label of the globe key that switches to another keyboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next keyboard"
+          }
+        }
+      }
+    },
+    "keyboardKeyLetters" : {
+      "comment" : "VoiceOver label of the key that shows the letter keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters"
+          }
+        }
+      }
+    },
+    "keyboardKeyNumbers" : {
+      "comment" : "VoiceOver label of the key that shows the number keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers"
+          }
+        }
+      }
+    },
+    "keyboardKeyReturn" : {
+      "comment" : "VoiceOver label of the keyboard's return key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return"
+          }
+        }
+      }
+    },
+    "keyboardKeyShift" : {
+      "comment" : "VoiceOver label of the keyboard's shift key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift"
+          }
+        }
+      }
+    },
+    "keyboardKeySpace" : {
+      "comment" : "VoiceOver label of the keyboard's space bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "keyboardKeySymbols" : {
+      "comment" : "VoiceOver label of the key that shows the symbol keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols"
+          }
+        }
+      }
+    },
+    "onboardingFullAccessHeader" : {
+      "comment" : "Header above the explanation of Full Access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why Full Access"
+          }
+        }
+      }
+    },
+    "onboardingFullAccessPrivacy" : {
+      "comment" : "Privacy promise under the Full Access explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing you type leaves your device. The keyboard makes no network connections."
+          }
+        }
+      }
+    },
+    "onboardingFullAccessReason" : {
+      "comment" : "Explains why Full Access is needed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The keyboard needs it to read your themes and settings and to save the words you add. Without it you can type, but with the default look and no saved words."
+          }
+        }
+      }
+    },
+    "onboardingOpenSettings" : {
+      "comment" : "Button that opens the iOS Settings app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "onboardingStepEnable" : {
+      "comment" : "Second setup step. swipey-keyboard is the keyboard's name; Allow Full Access is the iOS switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Turn on swipey-keyboard, then Allow Full Access."
+          }
+        }
+      }
+    },
+    "onboardingStepOpenSettings" : {
+      "comment" : "First setup step. Keyboards is the name of a row in the iOS Settings app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. Open Settings and tap Keyboards."
+          }
+        }
+      }
+    },
+    "onboardingStepSwitch" : {
+      "comment" : "Third setup step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. In any text field, hold the globe key and choose swipey-keyboard."
+          }
+        }
+      }
+    },
+    "onboardingStepsHeader" : {
+      "comment" : "Header above the setup steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the keyboard"
+          }
+        }
+      }
+    },
+    "onboardingTestHeader" : {
+      "comment" : "Header above the test text field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try it"
+          }
+        }
+      }
+    },
+    "onboardingTestPlaceholder" : {
+      "comment" : "Placeholder of the test text field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type here to test the keyboard"
+          }
+        }
+      }
+    },
+    "onboardingTitle" : {
+      "comment" : "Title of the setup guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        }
+      }
+    },
+    "settingsCommaKey" : {
+      "comment" : "Settings switch: show a comma key next to the space bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comma key"
+          }
+        }
+      }
+    },
+    "settingsCzechLayout" : {
+      "comment" : "Settings picker: QWERTY or QWERTZ for the Czech keyboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czech layout"
+          }
+        }
+      }
+    },
+    "settingsPopupPosition" : {
+      "comment" : "Settings slider: how high the long-press popup appears.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popup position"
+          }
+        }
+      }
+    },
+    "settingsPopupPositionFooter" : {
+      "comment" : "Explanation under the popup position slider.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negative values move the long-press popup up, positive values down."
+          }
+        }
+      }
+    },
+    "settingsSetUpKeyboard" : {
+      "comment" : "Settings row that opens the setup guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up the keyboard"
+          }
+        }
+      }
+    },
+    "settingsSmartPunctuation" : {
+      "comment" : "Settings switch for automatic spaces and periods.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart punctuation"
+          }
+        }
+      }
+    },
+    "settingsSmartPunctuationFooter" : {
+      "comment" : "Explanation under the typing switches.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a space after punctuation, capitalizes the next sentence and turns a double space into a period."
+          }
+        }
+      }
+    },
+    "settingsSuggestionBar" : {
+      "comment" : "Settings switch: show word suggestions above the keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestion bar"
           }
         }
       }
@@ -129,6 +597,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Words"
+          }
+        }
+      }
+    },
+    "themesAccent" : {
+      "comment" : "Color picker: color of pressed keys.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent"
+          }
+        }
+      }
+    },
+    "themesBackground" : {
+      "comment" : "Color picker: keyboard background.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
+    },
+    "themesContrastWarning" : {
+      "comment" : "Warning shown when text and background colors are too similar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The letters may be hard to read on this background."
+          }
+        }
+      }
+    },
+    "themesDarkHeader" : {
+      "comment" : "Header of the dark mode colors.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark theme"
+          }
+        }
+      }
+    },
+    "themesForeground" : {
+      "comment" : "Color picker: color of the key letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters"
+          }
+        }
+      }
+    },
+    "themesLightHeader" : {
+      "comment" : "Header of the light mode colors.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light theme"
+          }
+        }
+      }
+    },
+    "themesSample" : {
+      "comment" : "VoiceOver label of the color preview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample of the keyboard colors"
+          }
+        }
+      }
+    },
+    "themesSeparateDark" : {
+      "comment" : "Switch: use different colors in dark mode.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate dark theme"
+          }
+        }
+      }
+    },
+    "themesSingleHeader" : {
+      "comment" : "Header of the color settings when one theme is used for both appearances.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        }
+      }
+    },
+    "wordListEmptyTitle" : {
+      "comment" : "Title when the user has not saved any word in the selected language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No saved words"
+          }
+        }
+      }
+    },
+    "wordListLanguage" : {
+      "comment" : "Label of the language picker above the word list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
           }
         }
       }

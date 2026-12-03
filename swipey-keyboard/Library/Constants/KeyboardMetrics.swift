@@ -1,0 +1,20 @@
+import CoreGraphics
+
+nonisolated enum KeyboardMetrics {
+    /// Letter keys in the widest row.
+    static let columns: CGFloat = 10
+    static let rowHeight: CGFloat = 54
+    static let compactRowHeight: CGFloat = 40
+    static let suggestionBarHeight: CGFloat = 40
+    static let emojiCell: CGFloat = 40
+    static let emojiTabHeight: CGFloat = 40
+    /// How far long-press tiles rise, as a share of the key height.
+    static let selectedTileLift: CGFloat = 0.5
+    static let tileLift: CGFloat = 0.2
+    /// How long the lift and color take to move to a newly selected tile.
+    /// Short, so the strip keeps up with a sliding finger.
+    static let tileSelectionSeconds = 0.15
+    /// Popups kept on screen while they fade.
+    static let trailLength = 4
+    static let trailFadeSeconds = 0.35
+}
