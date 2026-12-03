@@ -10,12 +10,16 @@ struct LongPressStripView: View {
     let headroom: CGFloat
     let verticalOffset: CGFloat
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(strip.tiles.enumerated()), id: \.offset) { index, tile in
                 tileView(tile, distance: abs(index - strip.selected))
             }
         }
+        // Tiles that come within reach of the selection fade in instead of popping.
+        .animation(fade, value: strip.selected)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -29,9 +33,17 @@ struct LongPressStripView: View {
                 .foregroundStyle(Color(theme.foreground))
                 .frame(width: tile.frame.width, height: tile.frame.height)
                 .background(fill(distance: distance), in: RoundedRectangle(cornerRadius: CornerRadius.radius8))
+                // The color always fades; it's not movement, so Reduce Motion keeps it.
+                .animation(fade, value: strip.selected)
                 .offset(x: tile.frame.minX, y: top(of: tile, distance: distance))
+                // The lift glides between tiles, or snaps with Reduce Motion on.
+                .animation(reduceMotion ? nil : glide, value: strip.selected)
+                .transition(.opacity)
         }
     }
+
+    private var fade: Animation { .easeOut(duration: KeyboardMetrics.tileSelectionSeconds) }
+    private var glide: Animation { .snappy(duration: KeyboardMetrics.tileSelectionSeconds) }
 
     private func fill(distance: Int) -> Color {
         switch distance {
