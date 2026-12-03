@@ -15,25 +15,23 @@ Holding the delete key does nothing for about a second, then the repeat starts. 
 
 # Features
 
-## Swipe down repairs missing diacritics and missing spaces
+## Caps lock on a double tap of shift
 
-Needs a design pass and a spec before code: it is new candidate logic, not a tweak. Swipe down already cycles suggestions for the focused word (`SuggestionCycler`, `CandidateProvider`); these are new kinds of candidates in that list.
+Today shift has two states, off and on (`swipey-keyboard/Keyboard/ShiftState.swift`), and a tap toggles them (`KeyboardViewModel`, `case .shift`). There is no way to type a whole word in capitals.
 
-Cases:
+Behaviour:
 
-1. **Missing diacritics (Czech):** `mas` → swipe down → `máš`. The letters are right, only the accents are missing.
-2. **Missing space:** `youtoday` → swipe down → `you today`. The space bar was missed.
-3. **Both at once:** `mastoho` → `máš toho`.
+- **One tap:** upper case for the next letter, then back to lower case (as today). One tap while it's on turns it off.
+- **Double tap:** caps lock. Every letter is upper case until the user taps shift again.
+- **Tap while locked:** back to lower case.
 
-Questions to settle in the design:
+Notes:
 
-- **Source of accented forms.** `UITextChecker` may not offer `máš` for `mas` (it treats it as a spelling fix, maybe not ranked first). Options: generate accent variants per letter (`a→á`, `s→š`, `e→é/ě`, …) and keep those that are known words; or a Czech word list mapped by its accent-stripped form (`mas` → `máš`, `maš`, …). The lookup by stripped form is fast but needs a word list in the extension.
-- **Splitting.** Try each split point and keep splits where both parts are known words. Ranking: prefer fewer, longer words (`you today` over `yo u today`). One split only in v1, or several?
-- **Combined case.** Strip accents and split together, so the search grows: limit the word length and number of candidates to stay fast on every swipe.
-- **Ranking against ordinary corrections.** Where do these candidates sit in the cycle compared with `UITextChecker` guesses? An exact match after stripping accents is probably the strongest candidate.
-- **Case and the user dictionary.** Keep the typed capitalisation (`Mas` → `Máš`); include user dictionary words in both checks.
-- **English:** splitting applies; accents mostly don't.
-- **Memory limit:** keyboard extensions have a tight memory budget, so check the size of any word list loaded in the extension.
+- Add a third state (`ShiftState.locked`) instead of a separate `Bool`, so off/on/locked can't conflict (`screen-state.md` idea: one enum, not several flags).
+- While locked, `refresh` must not reset shift: today it recomputes shift from the text after every edit (`SmartPunctuation.shouldShift`, `KeyboardViewModel.swift:185`), which would drop the lock after the first letter.
+- The double-tap window must be a named threshold next to the others in `swipey-keyboard/Touch/TouchThresholds.swift` (about 300 ms, like the system keyboard), and the clock injectable for tests (`testing.md`).
+- The shift key needs a distinct look for locked (filled icon or an underline, like the system `capslock.fill`), with an `accessibilityValue` for off / on / locked. Predictions in the bar should be all caps while locked, not just capitalised (`KeyboardViewModel.swift:213`).
+- Open question: should a swipe-down correction of a word typed in caps lock keep it all caps? `CaseMatching` already shapes candidates to the typed word, so probably yes; check on a device.
 
 # Animation and UI
 
