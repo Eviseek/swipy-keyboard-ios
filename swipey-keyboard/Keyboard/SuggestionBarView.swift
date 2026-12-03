@@ -57,6 +57,7 @@ struct SuggestionBarView: View {
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
+        .plainScrollEdges()
         .scrollBounceBehavior(.basedOnSize)
         .scrollPosition(id: $scrolledIndex, anchor: .center)
         .animation(reduceMotion ? nil : .default, value: scrolledIndex)
