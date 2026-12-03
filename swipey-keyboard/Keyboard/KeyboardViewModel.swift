@@ -13,6 +13,12 @@ import Observation
     /// True when the system doesn't draw its own globe key below the keyboard.
     var includesGlobe = false
 
+    /// True for a moment after a language switch, so the space bar shows the new name at full strength.
+    private(set) var showsLanguageName = false
+    private var languageNameTask: Task<Void, Never>?
+    /// How long the language name stays at full strength after a switch.
+    static let languageNameDuration: Duration = .seconds(1)
+
     private(set) var showsEmoji = false
     var recentEmoji: [String] = []
     /// Shown while a key is long-pressed.
@@ -32,6 +38,7 @@ import Observation
     private let settingsStorage: SettingsStorage
     let stateStorage: KeyboardStateStorage
     private let onNextKeyboard: () -> Void
+    private let clock: any Clock<Duration>
     /// The text right after the keyboard added a space, to recognise `3. 1`.
     private var autoSpaceContext: TextContext?
     /// The text as the last typed or deleted character left it. Only there is a word "being typed".
@@ -44,8 +51,10 @@ import Observation
         themeStorage: ThemeStorage,
         settingsStorage: SettingsStorage,
         stateStorage: KeyboardStateStorage,
-        onNextKeyboard: @escaping () -> Void
+        onNextKeyboard: @escaping () -> Void,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
+        self.clock = clock
         self.editor = editor
         self.candidateProvider = candidateProvider
         self.userDictionary = userDictionary
@@ -76,6 +85,8 @@ import Observation
         layer = .letters
         longPressStrip = nil
         pressMark = nil
+        languageNameTask?.cancel()
+        showsLanguageName = false
         cycler.reset()
         typingContext = nil
         candidateProvider.reload()
@@ -150,6 +161,18 @@ import Observation
         // Without Full Access nothing can be saved; the language then lasts until the keyboard closes.
         try? stateStorage.save(state)
         refresh(for: editor.context())
+        showLanguageName()
+    }
+
+    /// Shows the name at full strength, then lets it fade. A new switch restarts the wait.
+    private func showLanguageName() {
+        languageNameTask?.cancel()
+        showsLanguageName = true
+        languageNameTask = Task { [weak self, clock] in
+            try? await clock.sleep(for: Self.languageNameDuration)
+            guard !Task.isCancelled else { return }
+            self?.showsLanguageName = false
+        }
     }
 
     private func type(_ key: KeySpec) {

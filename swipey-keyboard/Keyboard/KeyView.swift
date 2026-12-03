@@ -10,11 +10,16 @@ struct KeyView: View {
     let fill: RGBAColor?
     /// Long-press alternatives, offered to VoiceOver as actions.
     let variants: [String]
+    /// How strongly the face shows; changes fade in and out.
+    var faceOpacity = 1.0
     let onActivate: () -> Void
     let onVariant: (String) -> Void
 
     var body: some View {
         labeled
+            .opacity(faceOpacity)
+            // Appearing is instant, so the new state shows at once; only the fade back is animated.
+            .animation(faceOpacity < 1 ? .easeOut(duration: KeyboardMetrics.languageNameFadeSeconds) : nil, value: faceOpacity)
             .foregroundStyle(Color(theme.foreground))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(fill.map { Color($0) } ?? .clear, in: RoundedRectangle(cornerRadius: CornerRadius.radius6))
