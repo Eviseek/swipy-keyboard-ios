@@ -12,6 +12,7 @@ Holding the delete key does nothing for about a second, then the repeat starts. 
 - Where to start: `swipey-keyboard/Touch/TouchThresholds.swift` (`deleteRepeatDelay`, 500 ms), `swipey-keyboard/Touch/TouchClassifier.swift` (holding delete waits for that delay, and lifting after a repeat deletes nothing more), and `swipey-keyboard/Touch/TouchTracker.swift` (`repeatDelete(send:)`, the repeat loop).
 - Open question: the configured delay is 500 ms, but the felt delay is about 1 s. Find out where the rest comes from before changing values.
 - Expected: the first character goes on touch-down, then a short pause, then the repeat, as the system keyboard does. A tap must still delete exactly one character.
+- Found 2026-12-03: iOS delayed touches near the screen edges (shift, delete) while checking for its own edge swipes, so they reached the keyboard late. `KeyboardViewController.viewDidAppear` now turns that off (`delaysTouchesBegan = false`), and the pressed color on delete shows at once. Recheck the held-delete timing on a device; what's left should be only `deleteRepeatDelay`.
 
 # Features
 
@@ -46,13 +47,10 @@ While any swipe is in progress, the middle letter row (`asdf…`) turns slightly
 - Theme color (like `bottomRow` in `Theme`), not a computed tint. Animate with `.animation(_:value:)`. A color fade isn't movement, so it can stay with Reduce Motion on; shorten it if it feels distracting.
 - Question to settle (open): should the space-bar drag (cursor move) and space swipes (language switch) also show it, or only the swipes on the letter rows?
 
-## 2. Pressed state for every key, not only characters
+## 2. Revisit where the long-press strip sits
 
-Today only character keys react to a press: their popup appears above the key (`PressMark`, `PressFeedbackView`). Shift, delete, space, return, the layer switch (`123`), emoji and globe show nothing.
+On a device (2026-12-03) the long-press strip (diacritics, or the row of letters) showed much higher than expected. The strip's own code (`LongPressStripView`, `LongPressStrip`) didn't change; the tap popup now rises to the same height as the strip's selected tile.
 
-- Every key fills with the theme's highlight color while a finger is on it, and returns to its normal color when the finger lifts.
-- Non-character keys get only this fill, no popup above. Character keys keep their popup.
-- Where: `KeyboardViewModel.onPress(_:)` builds a mark only for character keys; it needs a "pressed key" state for every key, which `KeyView` reads to switch its background.
-- Works with several fingers (two-thumb typing): each key down is lit, and a key that fires early because another finger landed stops being lit at that moment.
-- A held delete stays lit for the whole repeat.
-- Fade back with `.animation(_:value:)`. A color change, so fine with Reduce Motion on.
+- Suspect first: the popup height setting in the app (`KeyboardSettings.popupVerticalOffset`, the slider in `SettingsView`). It moves the strip, and since the pressed-key work it moves the tap popup too. Check its value on the device and retest at 0.
+- Then check letters with diacritics (Czech `a`, `e`, `c`) and keys without them (the row strip) separately; they are placed differently (`LongPressStrip.variantTiles` sits over the top row, the row strip over its own row).
+- Decide whether the tap popup should follow the slider at all; it was meant for the strip.
