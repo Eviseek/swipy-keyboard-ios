@@ -1,50 +1,136 @@
 import Foundation
 
-/// Merges the user's words with the spell checker's.
+/// Orders candidates by frequency and by how well they follow the previous word.
 public nonisolated enum CandidateRanking {
-    public static func corrections(
-        for word: String,
-        userWords: [String],
-        guesses: [String],
-        locale: Locale
-    ) -> [String] {
-        let typed = fold(word, locale)
-        // Short words allow one wrong letter, longer ones two.
-        let limit = typed.count <= 3 ? 1 : 2
-        let own = userWords
-            .map { (word: $0, distance: EditDistance.between(typed, fold($0, locale))) }
-            .filter { $0.distance <= limit }
-            .sorted { ($0.distance, $0.word) < ($1.distance, $1.word) }
-            .map(\.word)
-        return merge(own, guesses, replacing: word, locale: locale)
+    /// Completions of the typed letters, in the case shape of the typed word.
+    /// Words that fit the typed letters best lead (`tri` → `tři`), even ahead of saved words;
+    /// within each part, saved words lead from `ownWordsLeadFromLetters` letters.
+    public static func completions(typed: String, candidates: [Candidate], locale: Locale) -> [String] {
+        let (fitting, others) = partitionByTypedAccents(candidates, typed: typed, locale: locale)
+        let ordered = ownWordsFirst(fitting, typed: typed) + ownWordsFirst(others, typed: typed)
+        let shaped = shapeAndDeduplicate(ordered, typed: typed, locale: locale)
+        return Array(capOwnWords(shaped).prefix(RankingTuning.completionLimit).map(\.word))
     }
 
-    public static func completions(
-        for partialWord: String,
-        userWords: [String],
+    /// Likely next words. Own words count only when the list knows the pair.
+    public static func predictions(candidates: [Candidate]) -> [String] {
+        let usable = candidates.filter { !$0.isUserWord || $0.pairScore != nil }
+        var seen: Set<String> = []
+        let unique = sorted(usable).filter { seen.insert(Folding.caseKey($0.word)).inserted }
+        return Array(capOwnWords(unique).prefix(RankingTuning.completionLimit).map(\.word))
+    }
+
+    /// Replacements for a finished word: its completions, then close own words, then spell-checker guesses;
+    /// word splits go first for an unknown word, last for a known one.
+    public static func corrections( // swiftlint:disable:this function_parameter_count
+        typed: String,
         completions: [String],
+        userWords: [Candidate],
+        guesses: [Candidate],
+        splits: [String],
+        closeWords: [String],
+        closeWordsFirst: Bool,
+        typedIsKnown: Bool,
         locale: Locale
     ) -> [String] {
-        let typed = fold(partialWord, locale)
-        let own = userWords.filter { fold($0, locale).hasPrefix(typed) }.sorted()
-        return merge(own, completions, replacing: partialWord, locale: locale)
+        let folded = Folding.fold(typed, locale: locale)
+        // Short words allow one wrong letter, longer ones two.
+        let limit = folded.count <= 3 ? 1 : 2
+        let close = userWords.filter {
+            EditDistance.between(folded, Folding.fold($0.word, locale: locale)) <= limit
+        }
+        let rest = shapeAndDeduplicate(sorted(close) + sorted(guesses), typed: typed, locale: locale)
+        var seen: Set<String> = [Folding.caseKey(typed)]
+        let restWords = rest.map(\.word)
+        let typos = closeWordsFirst ? closeWords + completions : completions + closeWords
+        let ordered = typedIsKnown ? typos + restWords + splits : splits + typos + restWords
+        return ordered.filter { seen.insert(Folding.caseKey($0)).inserted }
+    }
+}
+
+private nonisolated extension CandidateRanking {
+    static func score(_ candidate: Candidate) -> Double {
+        var score = Double(candidate.frequency ?? 0) + RankingTuning.pairWeight * Double(candidate.pairScore ?? 0)
+        if candidate.isUserWord, candidate.frequency == nil { score += Double(RankingTuning.unknownOwnWordBonus) }
+        return score
     }
 
-    /// Case-shapes both lists, then drops repeats, the typed word itself and multi-word guesses.
-    private static func merge(
-        _ userWords: [String],
-        _ others: [String],
-        replacing typed: String,
-        locale: Locale
-    ) -> [String] {
-        let shaped = userWords.map { CaseMatching.apply(shapeOf: typed, to: $0, isUserWord: true, locale: locale) }
-            + others.map { CaseMatching.apply(shapeOf: typed, to: $0, isUserWord: false, locale: locale) }
-        var seen: Set<String> = [typed]
-        return shaped.filter { !$0.contains(where: \.isWhitespace) && seen.insert($0).inserted }
+    /// Best score first. Equal scores keep the input order (so the spell checker's order survives),
+    /// except that saved words among them go shorter first, in the places saved words already hold.
+    static func sorted(_ candidates: [Candidate]) -> [Candidate] {
+        let byScore = candidates.enumerated()
+            .sorted { lhs, rhs in
+                let (left, right) = (score(lhs.element), score(rhs.element))
+                return left != right ? left > right : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+        var result: [Candidate] = []
+        var start = 0
+        while start < byScore.count {
+            let end = byScore[start...].firstIndex { score($0) != score(byScore[start]) } ?? byScore.count
+            result += shortestOwnWordsFirst(Array(byScore[start ..< end]))
+            start = end
+        }
+        return result
     }
 
-    /// Ignores case and diacritics, so `pritel` finds `přítel`.
-    private static func fold(_ word: String, _ locale: Locale) -> String {
-        word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: locale)
+    /// Saved words swap among their own places only; other words stay where they are.
+    static func shortestOwnWordsFirst(_ run: [Candidate]) -> [Candidate] {
+        var own = run.filter(\.isUserWord).enumerated()
+            .sorted { ($0.element.word.count, $0.offset) < ($1.element.word.count, $1.offset) }
+            .map(\.element)
+            .makeIterator()
+        return run.map { $0.isUserWord ? (own.next() ?? $0) : $0 }
+    }
+
+    /// Best score first; from `ownWordsLeadFromLetters` typed letters, saved words before list words.
+    static func ownWordsFirst(_ candidates: [Candidate], typed: String) -> [Candidate] {
+        guard typed.count >= RankingTuning.ownWordsLeadFromLetters else { return sorted(candidates) }
+        return sorted(candidates.filter(\.isUserWord)) + sorted(candidates.filter { !$0.isUserWord })
+    }
+
+    /// Splits off the words that fit the typed letters best:
+    /// - typed with diacritics (`ně`): words that start with exactly those letters;
+    /// - typed without (`mas`): words that are the typed word once accents are added (`máš`),
+    ///   since the user most likely skipped the accents rather than stopped mid-word.
+    /// Nothing is dropped and each part keeps its order.
+    static func partitionByTypedAccents(
+        _ candidates: [Candidate], typed: String, locale: Locale
+    ) -> (fitting: [Candidate], others: [Candidate]) {
+        let fits: (Candidate) -> Bool
+        if Folding.hasDiacritics(typed, locale: locale) {
+            let prefix = Folding.caseKey(typed)
+            fits = { Folding.caseKey($0.word).hasPrefix(prefix) }
+        } else {
+            let whole = Folding.fold(typed, locale: locale)
+            fits = { Folding.fold($0.word, locale: locale) == whole }
+        }
+        return (candidates.filter(fits), candidates.filter { !fits($0) })
+    }
+
+    /// Case-shapes the words, then drops repeats (ignoring case, not accents), the typed word itself
+    /// and multi-word guesses.
+    static func shapeAndDeduplicate(_ candidates: [Candidate], typed: String, locale: Locale) -> [Candidate] {
+        var seen: Set<String> = [Folding.caseKey(typed)]
+        return candidates.compactMap { candidate in
+            var shaped = candidate
+            shaped.word = CaseMatching.apply(
+                shapeOf: typed, to: candidate.word, isUserWord: candidate.isUserWord, locale: locale
+            )
+            let isUsable = !shaped.word.contains(where: \.isWhitespace)
+            return isUsable && seen.insert(Folding.caseKey(shaped.word)).inserted ? shaped : nil
+        }
+    }
+
+    /// Keeps own words from taking every slot: the best other word moves into the last slot.
+    static func capOwnWords(_ ordered: [Candidate]) -> [Candidate] {
+        let slots = ordered.prefix(RankingTuning.barSlots)
+        guard slots.filter(\.isUserWord).count > RankingTuning.maxOwnWordsInBar,
+              let other = ordered.indices.first(where: { !ordered[$0].isUserWord })
+        else { return ordered }
+        var result = ordered
+        let moved = result.remove(at: other)
+        result.insert(moved, at: RankingTuning.barSlots - 1)
+        return result
     }
 }

@@ -14,6 +14,27 @@ public nonisolated enum WordFocus {
     /// 1. After a space: the word before it. 2. At the end of a word with no space: the word
     /// before that one. 3. Strictly inside a word: that word.
     public static func focused(in context: TextContext) -> FocusedWord? {
+        focused(in: context, spanning: nil)
+    }
+
+    /// Like `focused(in:)`, but when `expected` has a space and the text ends at the focused
+    /// word with exactly those characters, the result covers all of `expected` (a multi-word
+    /// replacement that a swipe cycle inserted).
+    public static func focused(in context: TextContext, spanning expected: String?) -> FocusedWord? {
+        guard let word = plainFocused(in: context) else { return nil }
+        guard let expected, expected.contains(" "), expected.count > word.length else { return word }
+        let characters = Array(context.before) + Array(context.after)
+        let end = context.before.count + word.startOffsetFromCursor + word.length
+        let start = end - expected.count
+        guard start >= 0, Array(characters[start..<end]) == Array(expected) else { return word }
+        var spanned = word
+        spanned.text = expected
+        spanned.startOffsetFromCursor -= expected.count - word.length
+        spanned.length = expected.count
+        return spanned
+    }
+
+    private static func plainFocused(in context: TextContext) -> FocusedWord? {
         let characters = Array(context.before) + Array(context.after)
         let cursor = context.before.count
         // Only words with letters can be corrected or saved, not emoji or bare numbers.

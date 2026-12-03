@@ -32,6 +32,11 @@ public nonisolated enum TextActions {
     /// A space is never added when none follows.
     public static func replaceFocusedWord(with replacement: String, in context: TextContext) -> [TextEdit] {
         guard let word = WordFocus.focused(in: context) else { return [] }
+        return replace(word, with: replacement)
+    }
+
+    /// Replaces a given word (possibly a multi-word span) the same way.
+    public static func replace(_ word: FocusedWord, with replacement: String) -> [TextEdit] {
         let toEnd = word.startOffsetFromCursor + word.length
         let trailing = word.trailingMarkCount + (word.endsWithSpace ? 1 : 0)
         var edits: [TextEdit] = toEnd == 0 ? [] : [.moveCursor(by: toEnd)]
