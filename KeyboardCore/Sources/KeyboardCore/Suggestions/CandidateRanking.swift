@@ -20,12 +20,15 @@ public nonisolated enum CandidateRanking {
         return Array(capOwnWords(unique).prefix(RankingTuning.completionLimit).map(\.word))
     }
 
-    /// Replacements for a finished word: its completions, then close own words, then spell-checker guesses.
+    /// Replacements for a finished word: its completions, then close own words, then spell-checker guesses;
+    /// word splits go first for an unknown word, last for a known one.
     public static func corrections(
         typed: String,
         completions: [String],
         userWords: [Candidate],
         guesses: [Candidate],
+        splits: [String],
+        typedIsKnown: Bool,
         locale: Locale
     ) -> [String] {
         let folded = Folding.fold(typed, locale: locale)
@@ -36,7 +39,8 @@ public nonisolated enum CandidateRanking {
         }
         let rest = shapeAndDeduplicate(sorted(close) + sorted(guesses), typed: typed, locale: locale)
         var seen: Set<String> = [Folding.caseKey(typed)]
-        return (completions + rest.map(\.word)).filter { seen.insert(Folding.caseKey($0)).inserted }
+        let others = completions + rest.map(\.word)
+        return (typedIsKnown ? others + splits : splits + others).filter { seen.insert(Folding.caseKey($0)).inserted }
     }
 }
 

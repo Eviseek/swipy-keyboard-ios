@@ -10,4 +10,9 @@ nonisolated enum RankingTuning {
     static let pairWeight = 1.5
     /// Added to an own word the list doesn't know, so it can show up but doesn't beat `the` after `t`.
     static let unknownOwnWordBonus = 40
+    /// Splits offered when swiping down on a word with a skipped space: at most this many.
+    static let splitLimit = 2
+    /// A half from the word list needs at least this frequency, so rare fragments (`sje`, single letters
+    /// used as abbreviations) don't form splits. About 150 occurrences in the corpora.
+    static let splitMinFrequency = 40
 }

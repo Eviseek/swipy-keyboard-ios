@@ -81,6 +81,11 @@ public nonisolated final class WordList: Sendable {
         recordIndex(of: word).map(frequencyByte(at:))
     }
 
+    /// The record `recordIndex(of:)` picks for `word`, with its display form and frequency.
+    public func word(_ word: String) -> ScoredWord? {
+        recordIndex(of: word).map(scoredWord(at:))
+    }
+
     public func pairScore(previous: PreviousWord, word: String) -> Int? {
         guard let target = recordIndex(of: word) else { return nil }
         return followerEntries(of: previous).first { $0.index == target }?.score

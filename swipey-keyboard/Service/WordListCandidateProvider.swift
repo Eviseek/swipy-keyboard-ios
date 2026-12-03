@@ -58,11 +58,17 @@ final class WordListCandidateProvider: CandidateProvider {
             in: word,
             language: language.locale.identifier
         )
+        let own = words(language)
+        let foldedWord = Folding.fold(word, locale: language.locale)
+        let typedIsKnown = list?.frequency(of: word) != nil
+            || own.contains { Folding.fold($0, locale: language.locale) == foldedWord }
         return CandidateRanking.corrections(
             typed: word,
             completions: completions(for: word, after: previous, language: language),
             userWords: words(language).map { ownCandidate($0, list: list, previous: previous) },
             guesses: (guesses ?? []).map { known($0, list: list, previous: previous) },
+            splits: MissingSpace.splits(of: word, list: list, ownWords: own, locale: language.locale),
+            typedIsKnown: typedIsKnown,
             locale: language.locale
         )
     }
