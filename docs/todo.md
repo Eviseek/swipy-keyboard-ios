@@ -26,14 +26,7 @@ Questions to settle in the design:
 
 # Animation and UI
 
-## 1. Bottom row in a slightly different color
-
-The row with the space bar should stand apart from the letter rows: a touch lighter or darker than the other keys, depending on the theme.
-
-- Add a theme color for bottom-row keys (light and dark), not a computed tint in the view (`design-tokens.md`, "No calculations in views").
-- Themes the user creates in the app need the new color too.
-
-## 2. Fade the language name on the space bar
+## 1. Fade the language name on the space bar
 
 The language label (`◁ English ▷`) is shown at full strength all the time.
 
@@ -42,18 +35,18 @@ The language label (`◁ English ▷`) is shown at full strength all the time.
 - Where: `KeyFace` for `.space`, and the language switch in `KeyboardViewModel.switchLanguage()`. The view model exposes a "just switched" state; the view animates the opacity.
 - The timer must be injectable (a `Clock`), per `testing.md`.
 
-## 3. Highlight the middle row during a swipe
+## 2. Highlight the middle row during a swipe
 
 While any swipe is in progress, the middle letter row (`asdf…`) turns slightly lighter or darker, depending on the theme. Swipes still work from anywhere; the highlight only suggests the middle row as the natural place to swipe.
 
 - Starts when a touch becomes a swipe (`TouchClassifier` switches to `.swiping` once the finger travels past `swipeDistance`), not on touch-down, so ordinary typing never flashes it.
 - Lasts 1 second as one smooth animation: the row eases into the highlight color and then back to its original color. It isn't tied to how long the finger stays down. A new swipe during that second restarts it.
-- The 1-second timer must be injectable (a `Clock`), as in item 2.
+- The 1-second timer must be injectable (a `Clock`), as in item 1.
 - Today the classifier reports a swipe only on lift. It will need a "swipe began" event (or the view model an `isSwiping` state) so the view can react while the finger is still moving.
-- Theme color, not a computed tint (same as item 1). Animate with `.animation(_:value:)`. A color fade isn't movement, so it can stay with Reduce Motion on; shorten it if it feels distracting.
+- Theme color (like `bottomRow` in `Theme`), not a computed tint. Animate with `.animation(_:value:)`. A color fade isn't movement, so it can stay with Reduce Motion on; shorten it if it feels distracting.
 - Question to settle (open): should the space-bar drag (cursor move) and space swipes (language switch) also show it, or only the swipes on the letter rows?
 
-## 4. Pressed state for every key, not only characters
+## 3. Pressed state for every key, not only characters
 
 Today only character keys react to a press: their popup appears above the key (`PressMark`, `PressFeedbackView`). Shift, delete, space, return, the layer switch (`123`), emoji and globe show nothing.
 
