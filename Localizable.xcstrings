@@ -625,6 +625,18 @@
         }
       }
     },
+    "themesBottomRow" : {
+      "comment" : "Color picker: background of the keyboard's bottom row, the one with the space bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom row"
+          }
+        }
+      }
+    },
     "themesContrastWarning" : {
       "comment" : "Warning shown when text and background colors are too similar.",
       "extractionState" : "manual",

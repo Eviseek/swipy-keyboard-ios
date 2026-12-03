@@ -24,6 +24,10 @@ nonisolated struct KeyboardGeometry: Sendable, Equatable {
         return row.min { Self.distance(from: point.x, to: $0.frame) < Self.distance(from: point.x, to: $1.frame) }
     }
 
+    func isInBottomRow(_ key: PlacedKey) -> Bool {
+        rows.last?.contains(key) == true
+    }
+
     func isInBottomRow(_ point: CGPoint) -> Bool {
         guard let top = rows.last?.first?.frame.minY else { return false }
         return point.y >= top

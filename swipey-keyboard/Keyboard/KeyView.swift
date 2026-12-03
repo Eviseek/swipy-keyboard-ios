@@ -6,6 +6,8 @@ struct KeyView: View {
     let face: KeyFace
     let accessibilityLabel: LocalizedStringResource?
     let theme: Theme
+    /// A cap behind the key, or `nil` for a flat key.
+    let fill: RGBAColor?
     /// Long-press alternatives, offered to VoiceOver as actions.
     let variants: [String]
     let onActivate: () -> Void
@@ -15,6 +17,7 @@ struct KeyView: View {
         labeled
             .foregroundStyle(Color(theme.foreground))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill.map { Color($0) } ?? .clear, in: RoundedRectangle(cornerRadius: CornerRadius.radius6))
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isKeyboardKey)
             .accessibilityAction(.default, onActivate)

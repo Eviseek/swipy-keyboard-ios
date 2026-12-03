@@ -57,7 +57,7 @@ struct KeyboardRootView: View {
     private func keyCaps(_ geometry: KeyboardGeometry) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(geometry.keys.enumerated()), id: \.offset) { _, key in
-                keyView(key)
+                keyView(key, isBottomRow: geometry.isInBottomRow(key))
                     .opacity(viewModel.longPressStrip?.covers(key.spec) == true ? 0 : 1)
             }
         }
@@ -82,16 +82,19 @@ struct KeyboardRootView: View {
         viewModel.settings.suggestionBarVisible ? KeyboardMetrics.suggestionBarHeight : 0
     }
 
-    private func keyView(_ key: PlacedKey) -> some View {
+    private func keyView(_ key: PlacedKey, isBottomRow: Bool) -> some View {
         KeyView(
             face: KeyFace(key.spec.role, language: viewModel.language, shift: viewModel.shift),
             accessibilityLabel: KeyFace.accessibilityLabel(for: key.spec.role),
             theme: viewModel.theme,
+            // Bottom-row keys are drawn as caps so their edges show; the letter rows stay flat.
+            fill: isBottomRow ? viewModel.theme.bottomRow : nil,
             variants: key.spec.alternatives,
             onActivate: { viewModel.onTap(key.spec) },
             onVariant: { viewModel.onTap(KeySpec(role: .letter($0))) }
         )
-        .padding(Spacing.space4)
+        // A thin gap between caps; flat keys only need room around the glyph.
+        .padding(isBottomRow ? Spacing.space2 : Spacing.space4)
         .frame(width: key.frame.width, height: key.frame.height)
         .offset(x: key.frame.minX, y: key.frame.minY)
     }
