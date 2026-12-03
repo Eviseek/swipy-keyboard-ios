@@ -3,11 +3,11 @@ import Foundation
 /// Orders candidates by frequency and by how well they follow the previous word.
 public nonisolated enum CandidateRanking {
     /// Completions of the typed letters, in the case shape of the typed word.
+    /// Words that fit the typed letters best lead (`tri` → `tři`), even ahead of saved words;
+    /// within each part, saved words lead from `ownWordsLeadFromLetters` letters.
     public static func completions(typed: String, candidates: [Candidate], locale: Locale) -> [String] {
-        let ordered = typed.count >= RankingTuning.ownWordsLeadFromLetters
-            ? matchingTypedAccents(sorted(candidates.filter(\.isUserWord)), typed: typed, locale: locale)
-                + matchingTypedAccents(sorted(candidates.filter { !$0.isUserWord }), typed: typed, locale: locale)
-            : matchingTypedAccents(sorted(candidates), typed: typed, locale: locale)
+        let (fitting, others) = partitionByTypedAccents(candidates, typed: typed, locale: locale)
+        let ordered = ownWordsFirst(fitting, typed: typed) + ownWordsFirst(others, typed: typed)
         let shaped = shapeAndDeduplicate(ordered, typed: typed, locale: locale)
         return Array(capOwnWords(shaped).prefix(RankingTuning.completionLimit).map(\.word))
     }
@@ -83,12 +83,20 @@ private nonisolated extension CandidateRanking {
         return run.map { $0.isUserWord ? (own.next() ?? $0) : $0 }
     }
 
-    /// Moves the words that fit the typed letters best to the front:
+    /// Best score first; from `ownWordsLeadFromLetters` typed letters, saved words before list words.
+    static func ownWordsFirst(_ candidates: [Candidate], typed: String) -> [Candidate] {
+        guard typed.count >= RankingTuning.ownWordsLeadFromLetters else { return sorted(candidates) }
+        return sorted(candidates.filter(\.isUserWord)) + sorted(candidates.filter { !$0.isUserWord })
+    }
+
+    /// Splits off the words that fit the typed letters best:
     /// - typed with diacritics (`ně`): words that start with exactly those letters;
     /// - typed without (`mas`): words that are the typed word once accents are added (`máš`),
     ///   since the user most likely skipped the accents rather than stopped mid-word.
-    /// A stable partition: nothing is dropped and each part keeps its order.
-    static func matchingTypedAccents(_ ordered: [Candidate], typed: String, locale: Locale) -> [Candidate] {
+    /// Nothing is dropped and each part keeps its order.
+    static func partitionByTypedAccents(
+        _ candidates: [Candidate], typed: String, locale: Locale
+    ) -> (fitting: [Candidate], others: [Candidate]) {
         let fits: (Candidate) -> Bool
         if Folding.hasDiacritics(typed, locale: locale) {
             let prefix = Folding.caseKey(typed)
@@ -97,7 +105,7 @@ private nonisolated extension CandidateRanking {
             let whole = Folding.fold(typed, locale: locale)
             fits = { Folding.fold($0.word, locale: locale) == whole }
         }
-        return ordered.filter(fits) + ordered.filter { !fits($0) }
+        return (candidates.filter(fits), candidates.filter { !fits($0) })
     }
 
     /// Case-shapes the words, then drops repeats (ignoring case, not accents), the typed word itself
