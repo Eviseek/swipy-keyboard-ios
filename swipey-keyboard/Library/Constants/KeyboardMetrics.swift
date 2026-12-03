@@ -17,4 +17,8 @@ nonisolated enum KeyboardMetrics {
     /// Popups kept on screen while they fade.
     static let trailLength = 4
     static let trailFadeSeconds = 0.35
+    /// The language name on the space bar is faint at rest, so it doesn't compete with the letters.
+    static let languageNameRestOpacity = 0.25
+    /// How long the name takes to fade back after a language switch.
+    static let languageNameFadeSeconds = 0.4
 }

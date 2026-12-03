@@ -90,6 +90,7 @@ struct KeyboardRootView: View {
             // Bottom-row keys are drawn as caps so their edges show; the letter rows stay flat.
             fill: isBottomRow ? viewModel.theme.bottomRow : nil,
             variants: key.spec.alternatives,
+            faceOpacity: faceOpacity(of: key),
             onActivate: { viewModel.onTap(key.spec) },
             onVariant: { viewModel.onTap(KeySpec(role: .letter($0))) }
         )
@@ -97,6 +98,12 @@ struct KeyboardRootView: View {
         .padding(isBottomRow ? Spacing.space2 : Spacing.space4)
         .frame(width: key.frame.width, height: key.frame.height)
         .offset(x: key.frame.minX, y: key.frame.minY)
+    }
+
+    /// The space bar's language name is faint, except right after a switch.
+    private func faceOpacity(of key: PlacedKey) -> Double {
+        guard key.spec.role == .space, !viewModel.showsLanguageName else { return 1 }
+        return KeyboardMetrics.languageNameRestOpacity
     }
 
     /// Every finger on the keyboard passes through here.
