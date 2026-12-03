@@ -43,23 +43,35 @@ nonisolated struct LongPressStrip: Sendable, Equatable {
     }
 
     /// The plain letter sits on the pressed key with the variants to its right,
-    /// or to its left when they would leave the screen.
+    /// or to its left when they would leave the screen. Variants that include the plain
+    /// letter keep their own order. The plain letter is the default by its position,
+    /// so it is preselected wherever it sits in the strip.
     private static func variantTiles(
         _ letter: String,
         variants: [String],
         key: CGRect,
         width: CGFloat
     ) -> (tiles: [Tile], plainIndex: Int) {
-        let extendsLeft = key.minX + key.width * CGFloat(variants.count + 1) > width
-        let texts = extendsLeft ? variants.reversed() + [letter] : [letter] + variants
-        let plainIndex = extendsLeft ? variants.count : 0
-        let startX = key.minX - key.width * CGFloat(plainIndex)
+        let texts = orderedTexts(letter, variants: variants, key: key, width: width)
+        let plainIndex = texts.firstIndex(of: letter) ?? 0
+        // Shifted back on screen when needed; the plain letter then sits as close to the key as fits.
+        let idealX = key.minX - key.width * CGFloat(plainIndex)
+        let maxX = max(width - key.width * CGFloat(texts.count), 0)
+        let startX = min(max(idealX, 0), maxX)
+        // Letter variant strips sit over the top row of the keyboard. An ordered strip (the
+        // period's) belongs to a key far below it, so it sits one row above the pressed key.
+        let top = variants.contains(letter) ? max(key.minY - key.height, 0) : 0
         let tiles = texts.enumerated().map { index, text in
-            // Variant strips sit over the top row of the keyboard.
             let x = startX + key.width * CGFloat(index)
-            return Tile(text: text, frame: CGRect(x: x, y: 0, width: key.width, height: key.height))
+            return Tile(text: text, frame: CGRect(x: x, y: top, width: key.width, height: key.height))
         }
         return (tiles, plainIndex)
+    }
+
+    private static func orderedTexts(_ letter: String, variants: [String], key: CGRect, width: CGFloat) -> [String] {
+        if variants.contains(letter) { return variants }
+        let extendsLeft = key.minX + key.width * CGFloat(variants.count + 1) > width
+        return extendsLeft ? variants.reversed() + [letter] : [letter] + variants
     }
 }
 

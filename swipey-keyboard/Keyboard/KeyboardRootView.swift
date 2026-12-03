@@ -87,7 +87,7 @@ struct KeyboardRootView: View {
             face: KeyFace(key.spec.role, language: viewModel.language, shift: viewModel.shift),
             accessibilityLabel: KeyFace.accessibilityLabel(for: key.spec.role),
             theme: viewModel.theme,
-            variants: key.spec.variants,
+            variants: key.spec.alternatives,
             onActivate: { viewModel.onTap(key.spec) },
             onVariant: { viewModel.onTap(KeySpec(role: .letter($0))) }
         )

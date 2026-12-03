@@ -67,6 +67,9 @@ public nonisolated enum LayoutProvider {
             roles.append(.period)
         }
         roles.append(.returnKey)
-        return roles.map { KeySpec(role: $0) }
+        return roles.map { role in
+            // The numbers layer already has these characters as keys of their own.
+            role == .period ? KeySpec(role: role, variants: LayoutData.periodVariants) : KeySpec(role: role)
+        }
     }
 }
