@@ -50,7 +50,7 @@ final class KeyboardViewController: UIInputViewController {
         let storage = AppGroupFileStorage()
         return KeyboardViewModel(
             editor: ProxyTextEditor(controller: self),
-            candidateProvider: TextCheckerCandidateProvider(userDictionary: storage),
+            candidateProvider: WordListCandidateProvider(userDictionary: storage),
             userDictionary: storage,
             themeStorage: storage,
             settingsStorage: storage,

@@ -14,3 +14,6 @@ build/
 # Secrets and local settings
 .env
 .claude/settings.local.json
+
+# Local corpora for the word list build
+scripts/corpora/

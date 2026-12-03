@@ -2,7 +2,8 @@
 public nonisolated struct SuggestionCycler: Sendable, Equatable {
     /// 0 is the word as typed.
     public var position = 0
-    private var words: [String] = []
+    /// The typed word followed by its replacements. Empty when no cycle is running.
+    public private(set) var words: [String] = []
 
     public init() {}
 
@@ -23,6 +24,13 @@ public nonisolated struct SuggestionCycler: Sendable, Equatable {
         guard position > 0 else { return .addToDictionary }
         position -= 1
         return .replace(with: words[position])
+    }
+
+    /// Jumps straight to a word of the running cycle.
+    public mutating func jump(to index: Int) -> Outcome {
+        guard words.indices.contains(index) else { return .none }
+        position = index
+        return .replace(with: words[index])
     }
 
     public mutating func reset() {

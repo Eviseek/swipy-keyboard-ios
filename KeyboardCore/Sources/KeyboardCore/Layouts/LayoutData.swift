@@ -3,6 +3,21 @@ nonisolated enum LayoutData {
     static let qwerty = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
     static let qwertz = ["qwertzuiop", "asdfghjkl", "yxcvbnm"]
 
+    static func letters(for variant: LayoutVariant) -> [String] {
+        switch variant {
+        case .qwerty: qwerty
+        case .qwertz: qwertz
+        }
+    }
+
+    /// Long-press alternatives of each letter.
+    static func letterVariants(for language: Language) -> [String: [String]] {
+        switch language {
+        case .czech: czechVariants
+        case .english: [:]
+        }
+    }
+
     static let czechVariants: [String: [String]] = [
         "a": ["á"], "c": ["č"], "d": ["ď"], "e": ["é", "ě"], "i": ["í"], "n": ["ň"], "o": ["ó"],
         "r": ["ř"], "s": ["š"], "t": ["ť"], "u": ["ú", "ů"], "y": ["ý"], "z": ["ž"],

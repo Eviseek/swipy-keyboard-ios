@@ -15,6 +15,7 @@ struct SettingsView: View {
             typingSection
             popupSection
             debugSection
+            creditsSection
         }
         .navigationTitle(Text(.tabSettings))
         .task { viewModel.load() }
@@ -33,21 +34,37 @@ struct SettingsView: View {
 
     private var layoutSection: some View {
         Section {
-            Picker(selection: $viewModel.settings.czechVariant) {
-                ForEach(CzechLayoutVariant.allCases, id: \.self) { variant in
-                    Text(verbatim: variant.rawValue.uppercased()).tag(variant)
-                }
-            } label: {
-                Text(.settingsCzechLayout)
+            ForEach(viewModel.languagesWithLayoutChoice, id: \.self) { language in
+                layoutPicker(for: language)
             }
             Toggle(isOn: $viewModel.settings.commaKey) { Text(.settingsCommaKey) }
         }
+    }
+
+    private func layoutPicker(for language: Language) -> some View {
+        Picker(selection: layoutVariant(for: language)) {
+            ForEach(language.layoutVariants, id: \.self) { variant in
+                Text(verbatim: variant.rawValue.uppercased()).tag(variant)
+            }
+        } label: {
+            Text(.settingsLanguageLayout(language.displayName))
+        }
+    }
+
+    /// Hand-rolled because reading falls back to the language's default layout.
+    private func layoutVariant(for language: Language) -> Binding<LayoutVariant> {
+        Binding(
+            get: { viewModel.settings.layoutVariant(for: language) },
+            set: { viewModel.settings.setLayoutVariant($0, for: language) }
+        )
     }
 
     private var typingSection: some View {
         Section {
             Toggle(isOn: $viewModel.settings.smartPunctuation) { Text(.settingsSmartPunctuation) }
             Toggle(isOn: $viewModel.settings.suggestionBarVisible) { Text(.settingsSuggestionBar) }
+            Toggle(isOn: $viewModel.settings.nextWordPredictions) { Text(.settingsNextWordPredictions) }
+                .disabled(!viewModel.settings.suggestionBarVisible)
         } footer: {
             Text(.settingsSmartPunctuationFooter)
         }
@@ -71,6 +88,12 @@ struct SettingsView: View {
     private var popupSlider: some View {
         Slider(value: $viewModel.settings.popupVerticalOffset, in: -60...60, step: 5) {
             Text(.settingsPopupPosition)
+        }
+    }
+
+    private var creditsSection: some View {
+        Section {} footer: {
+            Text(.settingsWordListCredit)
         }
     }
 
