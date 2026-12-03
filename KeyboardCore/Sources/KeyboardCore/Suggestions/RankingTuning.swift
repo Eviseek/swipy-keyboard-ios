@@ -10,4 +10,22 @@ nonisolated enum RankingTuning {
     static let pairWeight = 1.5
     /// Added to an own word the list doesn't know, so it can show up but doesn't beat `the` after `t`.
     static let unknownOwnWordBonus = 40
+    /// Splits offered when swiping down on a word with a skipped space: at most this many.
+    static let splitLimit = 2
+    /// A half from the word list needs at least this frequency, so rare fragments (`sje`, single letters
+    /// used as abbreviations) don't form splits. About 150 occurrences in the corpora.
+    static let splitMinFrequency = 40
+    /// One-typo words offered when swiping down: at most this many.
+    static let closeWordLimit = 3
+    /// Only typed words with at least this many letters get one-typo words.
+    static let closeWordMinLetters = 3
+    /// A one-typo word needs at least this frequency, so rare words don't crowd out the likely ones.
+    static let closeWordMinFrequency = 40
+    /// Longest typed word (in letters) that gets one-typo words; longer tokens would make thousands of variants.
+    static let closeWordMaxLetters = 20
+    /// Real one-letter words per language code, folded. Other one-letter halves from the list are junk.
+    static let oneLetterWords: [String: Set<String>] = [
+        "cs": ["a", "i", "k", "o", "s", "u", "v", "z"],
+        "en": ["a", "i"]
+    ]
 }

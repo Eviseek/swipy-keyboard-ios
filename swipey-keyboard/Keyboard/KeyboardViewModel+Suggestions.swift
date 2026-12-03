@@ -35,23 +35,29 @@ extension KeyboardViewModel {
             performTyping([.insert(word)])
             type(" ")
         case .cycling:
-            guard let focused = WordFocus.focused(in: context) else { return }
+            guard let focused = cycleFocusedWord(in: context) else { return }
             apply(cycler.jump(to: index), to: focused, in: context)
         }
     }
 
     /// Also restarts the cycle if the text or cursor changed since the last swipe.
     private func focusedWord(in context: TextContext) -> FocusedWord? {
-        let word = WordFocus.focused(in: context)
+        let word = cycleFocusedWord(in: context)
         let continues = word?.text == cycler.currentWord && cycleContext?.isSamePlace(as: context) == true
         if !continues { cycler.reset() }
         return word
     }
 
+    /// While the cycle continues, a multi-word replacement counts as one word.
+    private func cycleFocusedWord(in context: TextContext) -> FocusedWord? {
+        let expected = cycleContext?.isSamePlace(as: context) == true ? cycler.currentWord : nil
+        return WordFocus.focused(in: context, spanning: expected)
+    }
+
     private func apply(_ outcome: SuggestionCycler.Outcome, to word: FocusedWord, in context: TextContext) {
         switch outcome {
         case .replace(let replacement):
-            let edits = TextActions.replaceFocusedWord(with: replacement, in: context)
+            let edits = TextActions.replace(word, with: replacement)
             cycleContext = context.applying(edits)
             perform(edits)
         case .addToDictionary:
