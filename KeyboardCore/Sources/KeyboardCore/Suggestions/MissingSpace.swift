@@ -45,12 +45,33 @@ public nonisolated enum MissingSpace {
     private static func half(
         _ text: String, list: WordList?, ownByFold: [String: String], locale: Locale
     ) -> Half? {
-        if let scored = list?.word(text), scored.frequency >= RankingTuning.splitMinFrequency {
-            return Half(display: scored.word, frequency: scored.frequency)
+        let folded = Folding.fold(text, locale: locale)
+        if let list, listAllows(folded, locale: locale),
+           let best = bestRecord(for: text, folded: folded, list: list) {
+            return Half(display: best.word, frequency: best.frequency)
         }
-        if let own = ownByFold[Folding.fold(text, locale: locale)] {
+        // A saved word bypasses the frequency floor and the one-letter set on purpose: the user saved it.
+        if let own = ownByFold[folded] {
             return Half(display: own, frequency: RankingTuning.unknownOwnWordBonus)
         }
         return nil
+    }
+
+    /// A one-letter half from the list must be a real word of the language, not a stray letter.
+    private static func listAllows(_ folded: String, locale: Locale) -> Bool {
+        guard folded.count == 1 else { return true }
+        let language = locale.language.languageCode?.identifier ?? ""
+        return RankingTuning.oneLetterWords[language]?.contains(folded) ?? false
+    }
+
+    /// The most frequent record folding like `text` (`mas` finds `máš`). A typed accent wins if it passes the floor.
+    private static func bestRecord(for text: String, folded: String, list: WordList) -> ScoredWord? {
+        let common = list.words(matchingFolded: folded)
+            .filter { $0.frequency >= RankingTuning.splitMinFrequency }
+        if Folding.caseKey(text) != folded,
+           let exact = common.first(where: { Folding.caseKey($0.word) == Folding.caseKey(text) }) {
+            return exact
+        }
+        return common.max { $0.frequency < $1.frequency }
     }
 }

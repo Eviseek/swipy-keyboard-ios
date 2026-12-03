@@ -8,7 +8,9 @@ public nonisolated enum CloseWords {
     /// The best `RankingTuning.closeWordLimit` words, best first, shaped like the typed word's case.
     public static func find(near word: String, list: WordList?, previous: PreviousWord, locale: Locale) -> [String] {
         let folded = Folding.fold(word, locale: locale)
-        guard let list, folded.count >= RankingTuning.closeWordMinLetters else { return [] }
+        guard let list,
+              (RankingTuning.closeWordMinLetters ... RankingTuning.closeWordMaxLetters).contains(folded.count)
+        else { return [] }
         let found = variants(of: folded)
             .flatMap { list.words(matchingFolded: $0) }
             .filter { $0.frequency >= RankingTuning.closeWordMinFrequency }
