@@ -15,4 +15,10 @@ nonisolated enum RankingTuning {
     /// A half from the word list needs at least this frequency, so rare fragments (`sje`, single letters
     /// used as abbreviations) don't form splits. About 150 occurrences in the corpora.
     static let splitMinFrequency = 40
+    /// One-typo words offered when swiping down: at most this many.
+    static let closeWordLimit = 3
+    /// Only typed words with at least this many letters get one-typo words.
+    static let closeWordMinLetters = 3
+    /// A one-typo word needs at least this frequency, so rare words don't crowd out the likely ones.
+    static let closeWordMinFrequency = 40
 }

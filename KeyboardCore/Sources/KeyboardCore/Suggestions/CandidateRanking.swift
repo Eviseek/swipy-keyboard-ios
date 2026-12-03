@@ -28,6 +28,8 @@ public nonisolated enum CandidateRanking {
         userWords: [Candidate],
         guesses: [Candidate],
         splits: [String],
+        closeWords: [String],
+        closeWordsFirst: Bool,
         typedIsKnown: Bool,
         locale: Locale
     ) -> [String] {
@@ -39,8 +41,9 @@ public nonisolated enum CandidateRanking {
         }
         let rest = shapeAndDeduplicate(sorted(close) + sorted(guesses), typed: typed, locale: locale)
         var seen: Set<String> = [Folding.caseKey(typed)]
-        let others = completions + rest.map(\.word)
-        return (typedIsKnown ? others + splits : splits + others).filter { seen.insert(Folding.caseKey($0)).inserted }
+        let restWords = rest.map(\.word)
+        let typos = closeWordsFirst ? closeWords + completions : completions + closeWords
+        return (typedIsKnown ? typos + restWords + splits : splits + typos + restWords).filter { seen.insert(Folding.caseKey($0)).inserted }
     }
 }
 

@@ -68,6 +68,8 @@ final class WordListCandidateProvider: CandidateProvider {
             userWords: words(language).map { ownCandidate($0, list: list, previous: previous) },
             guesses: (guesses ?? []).map { known($0, list: list, previous: previous) },
             splits: MissingSpace.splits(of: word, list: list, ownWords: own, locale: language.locale),
+            closeWords: CloseWords.find(near: word, list: list, previous: previous, locale: language.locale),
+            closeWordsFirst: list?.completions(prefix: word, limit: 1).isEmpty ?? true,
             typedIsKnown: typedIsKnown,
             locale: language.locale
         )
