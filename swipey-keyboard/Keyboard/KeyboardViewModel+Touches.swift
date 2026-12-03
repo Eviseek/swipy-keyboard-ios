@@ -21,7 +21,7 @@ extension KeyboardViewModel {
         case .spaceDrag(let offset):
             moveCursor(by: offset)
         case .longPressBegan(let key):
-            longPressStrip = LongPressStrip(pressing: key, in: geometry)
+            showLongPressStrip(LongPressStrip(pressing: key, in: geometry))
         case .longPressMoved(let x):
             longPressStrip?.select(atX: x)
         case .longPressEnded:

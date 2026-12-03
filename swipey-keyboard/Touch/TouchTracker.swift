@@ -9,6 +9,10 @@ final class TouchTracker {
     /// No finger is down.
     var isIdle: Bool { fingers.isEmpty }
 
+    /// The key under each finger still down. A key that fired early because another finger
+    /// landed is gone from here; a held delete stays for the whole repeat.
+    var pressedKeys: [PlacedKey] { fingers.values.compactMap(\.classifier.startKey) }
+
     func began(_ id: SurfaceTouch.ID, at point: CGPoint, geometry: KeyboardGeometry, send: @escaping (TouchEvent) -> Void) {
         for otherID in fingers.keys {
             interrupt(otherID, send: send)

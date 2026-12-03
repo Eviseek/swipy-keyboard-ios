@@ -23,9 +23,16 @@ import Observation
     var recentEmoji: [String] = []
     /// Shown while a key is long-pressed.
     var longPressStrip: LongPressStrip?
-    /// The character key under the finger right now.
+    /// The character key under the newest finger right now.
     private(set) var pressMark: PressMark?
     private var pressCount = 0
+    /// Popups gliding back into their key after the finger moved on. Their keys stay hidden until they land.
+    private(set) var returningMarks: [PressMark] = []
+    /// A little longer than the popup's glide back down: SwiftUI starts the glide on the next frame,
+    /// so the key returns only once the popup has surely landed on it. Until then the popup's own letter covers the spot.
+    static let popupReturnDuration: Duration = .seconds(KeyboardMetrics.popupReturnSeconds) + .milliseconds(50)
+    /// The keys without a popup (shift, delete, space, …) that a finger is on right now, filled with the accent color.
+    private(set) var pressedKeys: [PlacedKey] = []
 
     var cycler = SuggestionCycler()
     /// The text as the last suggestion swipe left it.
@@ -85,6 +92,8 @@ import Observation
         layer = .letters
         longPressStrip = nil
         pressMark = nil
+        returningMarks = []
+        pressedKeys = []
         languageNameTask?.cancel()
         showsLanguageName = false
         cycler.reset()
@@ -98,12 +107,11 @@ import Observation
         theme = themeStorage.load().theme(isDark: isDark)
     }
 
-    /// A finger went down. The newest finger's key is the one marked; a key without a mark
-    /// clears the previous finger's, which fires the moment this one lands.
+    /// A finger went down. Only character keys pop up; the newest finger's key is the one marked,
+    /// and a key without a mark clears the previous finger's, which fires the moment this one lands.
     func onPress(_ key: PlacedKey?) {
-        guard let key, let text = key.spec.typedText,
-              key.spec.role != .space, key.spec.role != .returnKey
-        else {
+        startReturn(of: pressMark)
+        guard let key, Self.popsUp(key.spec), let text = key.spec.typedText else {
             pressMark = nil
             return
         }
@@ -111,8 +119,39 @@ import Observation
         pressMark = PressMark(id: pressCount, text: text, frame: key.frame)
     }
 
+    /// A long press opened a strip, which takes the popup's place. The popup is dropped, not returned,
+    /// so the key comes back as soon as the strip closes instead of waiting for a glide nobody sees.
+    func showLongPressStrip(_ strip: LongPressStrip?) {
+        longPressStrip = strip
+        if strip != nil { pressMark = nil }
+    }
+
+    /// The popup glides back down; its key reappears only once it has landed.
+    private func startReturn(of mark: PressMark?) {
+        guard let mark else { return }
+        returningMarks.append(mark)
+        Task { [weak self, clock] in
+            try? await clock.sleep(for: Self.popupReturnDuration)
+            self?.returningMarks.removeAll { $0.id == mark.id }
+        }
+    }
+
+    /// A finger landed, lifted, or made another key fire early. Keys that pop up are left out:
+    /// the popup is their accent, and a fill fading on the key after it returns would blink.
+    func onPressedKeysChanged(_ keys: [PlacedKey]) {
+        let filled = keys.filter { !Self.popsUp($0.spec) }
+        guard filled != pressedKeys else { return }
+        pressedKeys = filled
+    }
+
+    /// Character keys pop up when pressed; every other key fills in place instead.
+    private static func popsUp(_ spec: KeySpec) -> Bool {
+        spec.typedText != nil && spec.role != .space && spec.role != .returnKey
+    }
+
     /// The finger lifted, or the system took the touch away.
     func onRelease() {
+        startReturn(of: pressMark)
         pressMark = nil
         longPressStrip = nil
     }

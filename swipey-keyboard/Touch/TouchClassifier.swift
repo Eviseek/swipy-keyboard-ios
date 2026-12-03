@@ -10,6 +10,9 @@ nonisolated struct TouchClassifier: Sendable {
 
     var isTracking: Bool { touch != nil }
 
+    /// The key the touch started on, while it is still being followed.
+    var startKey: PlacedKey? { touch?.startKey }
+
     /// How long the finger must stay down before `holdDelayPassed` is due.
     var holdDelay: Duration {
         touch?.startKey?.spec.role == .delete ? thresholds.deleteRepeatDelay : thresholds.longPressDelay
