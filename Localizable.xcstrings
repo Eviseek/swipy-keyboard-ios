@@ -337,6 +337,42 @@
         }
       }
     },
+    "keyboardShiftLocked" : {
+      "comment" : "VoiceOver value of the shift key while caps lock is on: every letter is upper case until shift is tapped again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caps lock"
+          }
+        }
+      }
+    },
+    "keyboardShiftOff" : {
+      "comment" : "VoiceOver value of the shift key when letters are typed in lower case.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "keyboardShiftOn" : {
+      "comment" : "VoiceOver value of the shift key when only the next letter is upper case.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "onboardingFullAccessHeader" : {
       "comment" : "Header above the explanation of Full Access.",
       "extractionState" : "manual",

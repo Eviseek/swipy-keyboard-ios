@@ -8,6 +8,8 @@ nonisolated struct TouchThresholds: Sendable, Equatable {
     var longPressDelay: Duration = .milliseconds(400)
     /// Finger travel on the space bar that moves the cursor by one character.
     var pointsPerCharacter: CGFloat = 9
+    /// A second tap on shift within this time of the first turns on caps lock, as on the system keyboard.
+    var shiftDoubleTapWindow: Duration = .milliseconds(300)
 
     // Holding delete follows the system keyboard: a pause, characters, then whole words.
     /// How long delete is held before it starts repeating.

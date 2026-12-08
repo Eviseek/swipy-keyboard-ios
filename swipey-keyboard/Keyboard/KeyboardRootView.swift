@@ -102,6 +102,7 @@ struct KeyboardRootView: View {
         KeyView(
             face: KeyFace(key.spec.role, language: viewModel.language, shift: viewModel.shift),
             accessibilityLabel: KeyFace.accessibilityLabel(for: key.spec.role),
+            accessibilityValue: KeyFace.accessibilityValue(for: key.spec.role, shift: viewModel.shift),
             theme: viewModel.theme,
             // Bottom-row keys are drawn as caps so their edges show; the letter rows stay flat.
             fill: isBottomRow ? viewModel.theme.bottomRow : nil,
