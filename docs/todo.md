@@ -8,17 +8,33 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 Typing `id` offers `identification` instead of fixing it to `is`. A word much longer than what was typed is rarely what the user meant; words of the same or similar length should come first.
 
+- Another example (2026-12-08): swiping down on `hoe` gives `hoerner` instead of `how` (1 letter changed, same length).
 - Found on a device (2026-12-08) with the swipe-down correction of a finished word, not the suggestion bar while typing. The cause is not investigated yet.
 - Where to start: `KeyboardCore/Sources/KeyboardCore/Suggestions/CandidateRanking.swift`. `corrections(…)` puts the completions ahead of close words (`closeWords`) unless `closeWordsFirst`, and `completions(typed:…)` orders those completions by frequency only. Find out which path `id` takes (is it a known word, `typedIsKnown`?) before changing the order. `WordList.completions(prefix:limit:)` picks prefix matches by frequency.
 - Idea: score by length difference to the typed word (with a named weight in `RankingTuning`), so `is` (1 letter changed, same length) beats `identification` (12 letters longer). Keep real completions for longer typed prefixes, where finishing the word is the point.
 
-## Remove the space before punctuation
+## Swipe left after a split deletes only half
 
-Typing `how are you ` and then `?` gives `how are you ?`. The space before `?`, `!`, `.`, `,` (and probably `:`, `;`) should be removed: `how are you?`.
+Type a word, a space, then swipe down: the correction can split one word into two (a missing-space split, `MissingSpace.splits`), for example `helloworld ` → `hello world `. If the split is wrong and the user swipes left to undo it, only `world` is deleted and `hello` stays. Both words should go, since they came from one correction.
 
-- Today `SmartPunctuation.edits(afterTyping:…)` (`KeyboardCore/Sources/KeyboardCore/Text/SmartPunctuation.swift`) moves the mark in front of the space only when the keyboard added that space itself (`afterAutoSpace`, after a swipe-typed word or a suggestion). A space the user typed is left in place.
-- Expected: one space before the mark is deleted, the mark goes right after the word, and the usual space after it is added as today.
-- Watch out for: web and email addresses (`isWebAddress`, address fields), numbers (`3 .5`?), several spaces in a row, a mark typed at the start of the text, and the `smartPunctuation` setting turning it all off.
+- Found 2026-12-08. Not investigated yet.
+- Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`, which only sees the text and deletes one word. The view model has to remember that the last edit was a split suggestion (the `SuggestionCycler` already tracks what swipe down inserted), and swipe left then deletes the whole replacement.
+- Open question: should swipe left after a split delete both words, or restore the word as it was typed (`helloworld`)? Swipe up already steps back through the suggestions, so deleting both is probably right for swipe left.
+- When does it stop counting? Any typing, cursor move or other edit afterwards should end it, as `cycler.reset()` does today.
+
+## Swipe left stuck at the start of a line
+
+Swiping left deletes words back to the start of the line and then stops: another swipe does nothing, so the user can't get back to the previous line. The delete key goes on into the previous line, and swipe left should do the same: delete the line break, then the words before it.
+
+- **Needs investigation:** found 2026-12-08, but on a later try the same day swipe left did go back into the previous line. It doesn't happen every time, so find the steps that reproduce it before changing code. Note the app, the text and the cursor position the next time it gets stuck. Questions to answer first: does it happen in every app (Notes, Messages, a web field), or only some? Is the line above empty or full of words? Only on a device, or in the simulator too?
+- Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`. On paper `deletePreviousWord` already deletes a line break (`deleteBackward(count: 1)` for anything that is not a word or a space), but it returns nothing when `context.before` is empty. A suspect to check, not a confirmed cause: the host app's `documentContextBeforeInput` may stop at the line break and report nothing before it, while the delete key works because it deletes without reading the context. Log `context.before` at the start of a line to find out.
+
+## Second letter capitalized when typing fast
+
+Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `Hello`: shift should apply to the first letter only, but the second letter comes out as a capital too.
+
+- Found on a device (2026-12-08). The cause is not investigated yet. Questions to answer first: does it happen only at a sentence start (auto-shift) or also after a manual shift tap? Only on a device, or in the simulator too? With caps lock never touched?
+- Where to start: `KeyboardViewModel.refresh(for:)` sets `shift` from `SmartPunctuation.shouldShift(for:traits:)`, and the double-tap caps lock (`onShiftTapped`, `shiftDoubleTapTask`) is new. Check when shift turns off after a letter, and whether a second touch that starts before the first one lifts (fast typing overlaps touches) still reads the old shift state.
 
 # Animation and UI
 

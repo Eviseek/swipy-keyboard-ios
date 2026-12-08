@@ -21,7 +21,12 @@ public nonisolated enum SmartPunctuation {
             // `...` and `?!` stay together: the mark moves in front of the automatic space.
             return [.deleteBackward(count: 2), .insert(text + " ")]
         }
-        guard !isWebAddress(context.before), !context.after.hasPrefix(" ") else { return [] }
+        let spaceAfter = context.after.hasPrefix(" ") ? "" : " "
+        if hasStraySpace(beforeMark: text, in: context.before) {
+            // `how are you ?` was meant as `how are you?`.
+            return [.deleteBackward(count: text.count + 1), .insert(text + spaceAfter)]
+        }
+        guard !isWebAddress(context.before), !spaceAfter.isEmpty else { return [] }
         return [.insert(" ")]
     }
 
@@ -44,6 +49,18 @@ private nonisolated extension SmartPunctuation {
               previous.isWordCharacter
         else { return [] }
         return [.deleteBackward(count: 2), .insert(". ")]
+    }
+
+    /// One space the user typed between a word and the mark, as in `you ?`.
+    /// Several spaces in a row, a mark at the start of a line and addresses are left alone.
+    static func hasStraySpace(beforeMark mark: String, in before: String) -> Bool {
+        let beforeMark = before.dropLast(mark.count)
+        guard beforeMark.last == " " else { return false }
+        let beforeSpace = beforeMark.dropLast()
+        guard let previous = beforeSpace.last, !previous.isWhitespace else { return false }
+        // `3 .5` and the Czech `3 ,5` may be the start of a decimal number.
+        if previous.isNumber, mark == "." || mark == "," { return false }
+        return !isWebAddress(String(beforeSpace))
     }
 
     /// Looks at the characters since the last blank. Extend these checks to cover more addresses.

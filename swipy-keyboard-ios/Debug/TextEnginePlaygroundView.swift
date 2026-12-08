@@ -58,6 +58,9 @@ private extension TextContext {
     ExampleList(inputs: [
         "Hello,|", "you?|", "fine.|", "www.|", "www.google.|", "https://google.|", "eva@gmail.|",
         "good  |", "good.  |",
+        // A space typed before the mark is removed, except in the cases below it.
+        "how are you ?|", "yes ,|", "done !| next", "(really) ?|",
+        "you  ?|", " ?|", "3 .|", "3 ,|", "line\n ?|", "www.google .|",
     ]) { context in
         let typed = String(context.before.suffix(1))
         let edits = SmartPunctuation.edits(
