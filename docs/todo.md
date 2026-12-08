@@ -22,6 +22,13 @@ Type a word, a space, then swipe down: the correction can split one word into tw
 - Open question: should swipe left after a split delete both words, or restore the word as it was typed (`helloworld`)? Swipe up already steps back through the suggestions, so deleting both is probably right for swipe left.
 - When does it stop counting? Any typing, cursor move or other edit afterwards should end it, as `cycler.reset()` does today.
 
+## Swipe left stuck at the start of a line
+
+Swiping left deletes words back to the start of the line and then stops: another swipe does nothing, so the user can't get back to the previous line. The delete key goes on into the previous line, and swipe left should do the same: delete the line break, then the words before it.
+
+- Found 2026-12-08. Not investigated yet. Questions to answer first: does it happen in every app (Notes, Messages, a web field), or only some? Is the line above empty or full of words? Only on a device, or in the simulator too?
+- Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`. On paper `deletePreviousWord` already deletes a line break (`deleteBackward(count: 1)` for anything that is not a word or a space), but it returns nothing when `context.before` is empty. A suspect to check, not a confirmed cause: the host app's `documentContextBeforeInput` may stop at the line break and report nothing before it, while the delete key works because it deletes without reading the context. Log `context.before` at the start of a line to find out.
+
 ## Second letter capitalized when typing fast
 
 Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `Hello`: shift should apply to the first letter only, but the second letter comes out as a capital too.
