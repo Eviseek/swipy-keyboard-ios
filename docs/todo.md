@@ -8,17 +8,17 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 Typing `id` offers `identification` instead of fixing it to `is`. A word much longer than what was typed is rarely what the user meant; words of the same or similar length should come first.
 
+- Another example (2026-12-08): swiping down on `hoe` gives `hoerner` instead of `how` (1 letter changed, same length).
 - Found on a device (2026-12-08) with the swipe-down correction of a finished word, not the suggestion bar while typing. The cause is not investigated yet.
 - Where to start: `KeyboardCore/Sources/KeyboardCore/Suggestions/CandidateRanking.swift`. `corrections(…)` puts the completions ahead of close words (`closeWords`) unless `closeWordsFirst`, and `completions(typed:…)` orders those completions by frequency only. Find out which path `id` takes (is it a known word, `typedIsKnown`?) before changing the order. `WordList.completions(prefix:limit:)` picks prefix matches by frequency.
 - Idea: score by length difference to the typed word (with a named weight in `RankingTuning`), so `is` (1 letter changed, same length) beats `identification` (12 letters longer). Keep real completions for longer typed prefixes, where finishing the word is the point.
 
-## Remove the space before punctuation
+## Second letter capitalized when typing fast
 
-Typing `how are you ` and then `?` gives `how are you ?`. The space before `?`, `!`, `.`, `,` (and probably `:`, `;`) should be removed: `how are you?`.
+Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `Hello`: shift should apply to the first letter only, but the second letter comes out as a capital too.
 
-- Today `SmartPunctuation.edits(afterTyping:…)` (`KeyboardCore/Sources/KeyboardCore/Text/SmartPunctuation.swift`) moves the mark in front of the space only when the keyboard added that space itself (`afterAutoSpace`, after a swipe-typed word or a suggestion). A space the user typed is left in place.
-- Expected: one space before the mark is deleted, the mark goes right after the word, and the usual space after it is added as today.
-- Watch out for: web and email addresses (`isWebAddress`, address fields), numbers (`3 .5`?), several spaces in a row, a mark typed at the start of the text, and the `smartPunctuation` setting turning it all off.
+- Found on a device (2026-12-08). The cause is not investigated yet. Questions to answer first: does it happen only at a sentence start (auto-shift) or also after a manual shift tap? Only on a device, or in the simulator too? With caps lock never touched?
+- Where to start: `KeyboardViewModel.refresh(for:)` sets `shift` from `SmartPunctuation.shouldShift(for:traits:)`, and the double-tap caps lock (`onShiftTapped`, `shiftDoubleTapTask`) is new. Check when shift turns off after a letter, and whether a second touch that starts before the first one lifts (fast typing overlaps touches) still reads the old shift state.
 
 # Animation and UI
 
