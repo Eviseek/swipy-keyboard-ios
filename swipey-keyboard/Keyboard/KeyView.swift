@@ -5,6 +5,8 @@ import SwiftUI
 struct KeyView: View {
     let face: KeyFace
     let accessibilityLabel: LocalizedStringResource?
+    /// A key's state that its label doesn't say, such as shift off, on or locked.
+    var accessibilityValue: LocalizedStringResource?
     let theme: Theme
     /// A cap behind the key, or `nil` for a flat key.
     let fill: RGBAColor?
@@ -29,6 +31,8 @@ struct KeyView: View {
             .animation(isPressed ? nil : .easeOut(duration: KeyboardMetrics.trailFadeSeconds), value: isPressed)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isKeyboardKey)
+            // An empty value is not read, so keys without a state stay as they were.
+            .accessibilityValue(accessibilityValue.map { Text($0) } ?? Text(verbatim: ""))
             .accessibilityAction(.default, onActivate)
             .accessibilityActions {
                 ForEach(variants, id: \.self) { variant in

@@ -8,6 +8,9 @@ import Observation
     private(set) var language = Language.english
     private(set) var layer = LayoutLayer.letters
     private(set) var shift = ShiftState.off
+    /// Open for `shiftDoubleTapWindow` after a shift tap; a second tap while it runs locks shift.
+    private var shiftDoubleTapTask: Task<Void, Never>?
+    private let thresholds = TouchThresholds()
     /// What the suggestion bar shows.
     private(set) var bar = SuggestionBarContent.completions([])
     /// True when the system doesn't draw its own globe key below the keyboard.
@@ -76,7 +79,7 @@ import Observation
             language: language,
             variant: settings.layoutVariant(for: language),
             layer: layer,
-            shifted: shift == .on,
+            shifted: shift.isShifted,
             commaKey: settings.commaKey,
             includesGlobe: includesGlobe
         )
@@ -98,6 +101,9 @@ import Observation
         showsLanguageName = false
         cycler.reset()
         typingContext = nil
+        // Caps lock lasts while the keyboard is open, like the system keyboard's.
+        closeShiftDoubleTapWindow()
+        shift = .off
         candidateProvider.reload()
         refresh(for: editor.context())
         onAppearanceChanged(isDark: isDark)
@@ -168,7 +174,7 @@ import Observation
         case .delete:
             performTyping([.deleteBackward(count: 1)])
         case .shift:
-            setShift(shift == .on ? .off : .on)
+            onShiftTapped()
         case .layerSwitch(let target):
             layer = target
             showsEmoji = false
@@ -182,6 +188,8 @@ import Observation
     /// Applies edits and re-evaluates the capital for the text they lead to.
     func perform(_ edits: [TextEdit]) {
         guard !edits.isEmpty else { return }
+        // Shift, a letter, shift is two single taps, not a double tap.
+        closeShiftDoubleTapWindow()
         let result = editor.context().applying(edits)
         editor.apply(edits)
         refresh(for: result)
@@ -243,9 +251,45 @@ import Observation
     }
 
     /// Everything on screen that depends on the text around the cursor.
+    /// Caps lock is kept: only the shift key ends it.
     private func refresh(for context: TextContext) {
-        shift = SmartPunctuation.shouldShift(for: context, traits: editor.traits()) ? .on : .off
+        if shift != .locked {
+            shift = SmartPunctuation.shouldShift(for: context, traits: editor.traits()) ? .on : .off
+        }
         bar = barContent(for: context)
+    }
+
+    /// One tap toggles shift, a second tap soon after locks it, and a tap while locked turns it off.
+    private func onShiftTapped() {
+        if shiftDoubleTapTask != nil {
+            closeShiftDoubleTapWindow()
+            setShift(.locked)
+            return
+        }
+        switch shift {
+        case .off:
+            setShift(.on)
+            openShiftDoubleTapWindow()
+        case .on:
+            setShift(.off)
+            // Off then on again quickly is still a double tap on the system keyboard.
+            openShiftDoubleTapWindow()
+        case .locked:
+            setShift(.off)
+        }
+    }
+
+    private func openShiftDoubleTapWindow() {
+        shiftDoubleTapTask = Task { [weak self, clock, thresholds] in
+            try? await clock.sleep(for: thresholds.shiftDoubleTapWindow)
+            guard !Task.isCancelled else { return }
+            self?.shiftDoubleTapTask = nil
+        }
+    }
+
+    private func closeShiftDoubleTapWindow() {
+        shiftDoubleTapTask?.cancel()
+        shiftDoubleTapTask = nil
     }
 
     /// A shift change outside `refresh` (the shift key). Predictions are cased by shift, so the bar is rebuilt
@@ -272,7 +316,15 @@ import Observation
         }
         let previous = PreviousWord.find(in: context, beforeOffset: 0)
         let words = candidateProvider.predictions(after: previous, language: language)
-        return .predictions(words.prefix(SuggestionBarView.slotCount).map { shift == .on ? $0.capitalizedFirst : $0 })
+        return .predictions(words.prefix(SuggestionBarView.slotCount).map(casedForShift))
+    }
+
+    private func casedForShift(_ word: String) -> String {
+        switch shift {
+        case .off: word
+        case .on: word.capitalizedFirst
+        case .locked: word.uppercased(with: language.locale)
+        }
     }
 }
 

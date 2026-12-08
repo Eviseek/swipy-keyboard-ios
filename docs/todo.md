@@ -2,38 +2,6 @@
 
 Found while trying the first version on a device (2026-12-01). Not started.
 
-# Bugs
-
-## Held delete starts deleting about 1 second late
-
-Holding the delete key does nothing for about a second, then the repeat starts. It should start deleting immediately.
-
-- Found on a device (2026-12-03). The cause is not investigated yet.
-- Where to start: `swipey-keyboard/Touch/TouchThresholds.swift` (`deleteRepeatDelay`, 500 ms), `swipey-keyboard/Touch/TouchClassifier.swift` (holding delete waits for that delay, and lifting after a repeat deletes nothing more), and `swipey-keyboard/Touch/TouchTracker.swift` (`repeatDelete(send:)`, the repeat loop).
-- Open question: the configured delay is 500 ms, but the felt delay is about 1 s. Find out where the rest comes from before changing values.
-- Expected: the first character goes on touch-down, then a short pause, then the repeat, as the system keyboard does. A tap must still delete exactly one character.
-- Found 2026-12-03: iOS delayed touches near the screen edges (shift, delete) while checking for its own edge swipes, so they reached the keyboard late. `KeyboardViewController.viewDidAppear` now turns that off (`delaysTouchesBegan = false`), and the pressed color on delete shows at once. Recheck the held-delete timing on a device; what's left should be only `deleteRepeatDelay`.
-
-# Features
-
-## Caps lock on a double tap of shift
-
-Today shift has two states, off and on (`swipey-keyboard/Keyboard/ShiftState.swift`), and a tap toggles them (`KeyboardViewModel`, `case .shift`). There is no way to type a whole word in capitals.
-
-Behaviour:
-
-- **One tap:** upper case for the next letter, then back to lower case (as today). One tap while it's on turns it off.
-- **Double tap:** caps lock. Every letter is upper case until the user taps shift again.
-- **Tap while locked:** back to lower case.
-
-Notes:
-
-- Add a third state (`ShiftState.locked`) instead of a separate `Bool`, so off/on/locked can't conflict (`screen-state.md` idea: one enum, not several flags).
-- While locked, `refresh` must not reset shift: today it recomputes shift from the text after every edit (`SmartPunctuation.shouldShift`, `KeyboardViewModel.swift:185`), which would drop the lock after the first letter.
-- The double-tap window must be a named threshold next to the others in `swipey-keyboard/Touch/TouchThresholds.swift` (about 300 ms, like the system keyboard), and the clock injectable for tests (`testing.md`).
-- The shift key needs a distinct look for locked (filled icon or an underline, like the system `capslock.fill`), with an `accessibilityValue` for off / on / locked. Predictions in the bar should be all caps while locked, not just capitalised (`KeyboardViewModel.swift:213`).
-- Open question: should a swipe-down correction of a word typed in caps lock keep it all caps? `CaseMatching` already shapes candidates to the typed word, so probably yes; check on a device.
-
 # Animation and UI
 
 ## 1. Highlight the middle row during a swipe
