@@ -2,6 +2,24 @@
 
 Found while trying the first version on a device (2026-12-01). Not started.
 
+# Typing and suggestions
+
+## Prefer suggestions close to the typed length
+
+Typing `id` offers `identification` instead of fixing it to `is`. A word much longer than what was typed is rarely what the user meant; words of the same or similar length should come first.
+
+- Found on a device (2026-12-08) with the swipe-down correction of a finished word, not the suggestion bar while typing. The cause is not investigated yet.
+- Where to start: `KeyboardCore/Sources/KeyboardCore/Suggestions/CandidateRanking.swift`. `corrections(…)` puts the completions ahead of close words (`closeWords`) unless `closeWordsFirst`, and `completions(typed:…)` orders those completions by frequency only. Find out which path `id` takes (is it a known word, `typedIsKnown`?) before changing the order. `WordList.completions(prefix:limit:)` picks prefix matches by frequency.
+- Idea: score by length difference to the typed word (with a named weight in `RankingTuning`), so `is` (1 letter changed, same length) beats `identification` (12 letters longer). Keep real completions for longer typed prefixes, where finishing the word is the point.
+
+## Remove the space before punctuation
+
+Typing `how are you ` and then `?` gives `how are you ?`. The space before `?`, `!`, `.`, `,` (and probably `:`, `;`) should be removed: `how are you?`.
+
+- Today `SmartPunctuation.edits(afterTyping:…)` (`KeyboardCore/Sources/KeyboardCore/Text/SmartPunctuation.swift`) moves the mark in front of the space only when the keyboard added that space itself (`afterAutoSpace`, after a swipe-typed word or a suggestion). A space the user typed is left in place.
+- Expected: one space before the mark is deleted, the mark goes right after the word, and the usual space after it is added as today.
+- Watch out for: web and email addresses (`isWebAddress`, address fields), numbers (`3 .5`?), several spaces in a row, a mark typed at the start of the text, and the `smartPunctuation` setting turning it all off.
+
 # Animation and UI
 
 ## 1. Highlight the middle row during a swipe
