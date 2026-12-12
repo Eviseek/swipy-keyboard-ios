@@ -58,3 +58,16 @@ On a device (2026-12-03) the long-press strip (diacritics, or the row of letters
 - Suspect first: the popup height setting in the app (`KeyboardSettings.popupVerticalOffset`, the slider in `SettingsView`). It moves the strip, and since the pressed-key work it moves the tap popup too. Check its value on the device and retest at 0.
 - Then check letters with diacritics (Czech `a`, `e`, `c`) and keys without them (the row strip) separately; they are placed differently (`LongPressStrip.variantTiles` sits over the top row, the row strip over its own row).
 - Decide whether the tap popup should follow the slider at all; it was meant for the strip.
+
+# Emoji
+
+## Keep recent emoji in place
+
+Tapping an emoji in the recent list moves it to the front at once, so the whole list shifts under the finger and the next tap hits a different emoji. Recent emoji should stay where they are while the user picks from them.
+
+- Found 2026-12-12. Wanted behaviour:
+  - Using an emoji that is already in the recent list doesn't move it at all, now or later.
+  - An emoji that is not in the list yet goes to the front, but only after the user closes the emoji panel, never while it is open.
+  - The recent list doesn't scroll: it holds as many emoji as fit in the panel. Once it is full, adding a new emoji drops the last one.
+- Where to start: `RecentEmoji.adding(_:to:)` puts the emoji first and removes its old place, and `KeyboardViewModel.remember(_:)` (`KeyboardViewModel+Emoji.swift`) calls it on every tap and updates `recentEmoji` right away, which the panel shows. Instead, collect new emoji while the panel is open (skip ones already in the list) and add them when it closes. `RecentEmoji.limit` (24) is a fixed count, and the grid in `EmojiPanelView` is a `ScrollView` with an adaptive `LazyVGrid`.
+- Open questions: what counts as closing the panel: switching back to letters, the keyboard going away, or both? Should it still be saved if the keyboard is dismissed while the panel is open? If several new emoji are used in one visit, which goes first: the last one used (newest first, as today)? How many fit without scrolling depends on the panel height and the number of columns (screen width, Dynamic Type), so is the limit a fixed number that fits the smallest screen, or worked out from the layout?
