@@ -59,9 +59,11 @@ public nonisolated enum CandidateRanking {
 }
 
 nonisolated extension CandidateRanking {
-    /// Frequency plus the weighted pair score. Shared with `CloseWords`, so close words and completions compare fairly.
+    /// Frequency plus the weighted pair score, minus the typo's cost. Shared with `CloseWords`,
+    /// so close words and completions compare fairly.
     static func score(_ candidate: Candidate) -> Double {
         var score = Double(candidate.frequency ?? 0) + RankingTuning.pairWeight * Double(candidate.pairScore ?? 0)
+            - Double(candidate.typoCost)
         if candidate.isUserWord, candidate.frequency == nil { score += Double(RankingTuning.unknownOwnWordBonus) }
         return score
     }
