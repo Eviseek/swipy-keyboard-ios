@@ -4,15 +4,6 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 # Typing and suggestions
 
-## Prefer suggestions close to the typed length
-
-Typing `id` offers `identification` instead of fixing it to `is`. A word much longer than what was typed is rarely what the user meant; words of the same or similar length should come first.
-
-- Another example (2026-12-08): swiping down on `hoe` gives `hoerner` instead of `how` (1 letter changed, same length).
-- Found on a device (2026-12-08) with the swipe-down correction of a finished word, not the suggestion bar while typing. The cause is not investigated yet.
-- Where to start: `KeyboardCore/Sources/KeyboardCore/Suggestions/CandidateRanking.swift`. `corrections(…)` puts the completions ahead of close words (`closeWords`) unless `closeWordsFirst`, and `completions(typed:…)` orders those completions by frequency only. Find out which path `id` takes (is it a known word, `typedIsKnown`?) before changing the order. `WordList.completions(prefix:limit:)` picks prefix matches by frequency.
-- Idea: score by length difference to the typed word (with a named weight in `RankingTuning`), so `is` (1 letter changed, same length) beats `identification` (12 letters longer). Keep real completions for longer typed prefixes, where finishing the word is the point.
-
 ## Swipe left after a split deletes only half
 
 Type a word, a space, then swipe down: the correction can split one word into two (a missing-space split, `MissingSpace.splits`), for example `helloworld ` → `hello world `. If the split is wrong and the user swipes left to undo it, only `world` is deleted and `hello` stays. Both words should go, since they came from one correction.

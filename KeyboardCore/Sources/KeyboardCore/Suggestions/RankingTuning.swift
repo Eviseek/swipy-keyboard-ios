@@ -17,8 +17,8 @@ nonisolated enum RankingTuning {
     static let splitMinFrequency = 40
     /// One-typo words offered when swiping down: at most this many.
     static let closeWordLimit = 3
-    /// Only typed words with at least this many letters get one-typo words.
-    static let closeWordMinLetters = 3
+    /// Only typed words with at least this many letters get one-typo words. Two, so `id` can become `in` or `it`.
+    static let closeWordMinLetters = 2
     /// A one-typo word needs at least this frequency, so rare words don't crowd out the likely ones.
     static let closeWordMinFrequency = 40
     /// Longest typed word (in letters) that gets one-typo words; longer tokens would make thousands of variants.

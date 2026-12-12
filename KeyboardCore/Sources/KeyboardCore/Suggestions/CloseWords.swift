@@ -6,7 +6,8 @@ public nonisolated enum CloseWords {
     private static let alphabet = Array("abcdefghijklmnopqrstuvwxyz")
 
     /// The best `RankingTuning.closeWordLimit` words, best first, shaped like the typed word's case.
-    public static func find(near word: String, list: WordList?, previous: PreviousWord, locale: Locale) -> [String] {
+    /// They keep their frequency and pair score, so they can be ranked against completions.
+    public static func find(near word: String, list: WordList?, previous: PreviousWord, locale: Locale) -> [Candidate] {
         let folded = Folding.fold(word, locale: locale)
         guard let list,
               (RankingTuning.closeWordMinLetters ... RankingTuning.closeWordMaxLetters).contains(folded.count)
@@ -15,16 +16,23 @@ public nonisolated enum CloseWords {
             .flatMap { list.words(matchingFolded: $0) }
             .filter { $0.frequency >= RankingTuning.closeWordMinFrequency }
             .map { scored in
-                let pair = list.pairScore(previous: previous, word: scored.word) ?? 0
-                return (word: scored.word, score: Double(scored.frequency) + RankingTuning.pairWeight * Double(pair))
+                Candidate(
+                    word: scored.word,
+                    frequency: scored.frequency,
+                    pairScore: list.pairScore(previous: previous, word: scored.word)
+                )
             }
-        let ordered = found.sorted { $0.score != $1.score ? $0.score > $1.score : $0.word < $1.word }
+        let score = CandidateRanking.score
+        let ordered = found.sorted { score($0) != score($1) ? score($0) > score($1) : $0.word < $1.word }
         var seen: Set<String> = []
         return ordered
-            .map(\.word)
-            .filter { seen.insert(Folding.caseKey($0)).inserted }
+            .filter { seen.insert(Folding.caseKey($0.word)).inserted }
             .prefix(RankingTuning.closeWordLimit)
-            .map { CaseMatching.apply(shapeOf: word, to: $0, isUserWord: false, locale: locale) }
+            .map { candidate in
+                var shaped = candidate
+                shaped.word = CaseMatching.apply(shapeOf: word, to: candidate.word, isUserWord: false, locale: locale)
+                return shaped
+            }
     }
 
     /// Every string one deletion, substitution, insertion or neighbour swap away, without `folded` itself.
