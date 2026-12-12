@@ -6,10 +6,16 @@ public nonisolated enum CandidateRanking {
     /// Words that fit the typed letters best lead (`tri` → `tři`), even ahead of saved words;
     /// within each part, saved words lead from `ownWordsLeadFromLetters` letters.
     public static func completions(typed: String, candidates: [Candidate], locale: Locale) -> [String] {
+        rankedCompletions(typed: typed, candidates: candidates, locale: locale).map(\.word)
+    }
+
+    /// The same completions as `completions(typed:candidates:locale:)`, still carrying their scores,
+    /// so `corrections(…)` can weigh them against close words.
+    public static func rankedCompletions(typed: String, candidates: [Candidate], locale: Locale) -> [Candidate] {
         let (fitting, others) = partitionByTypedAccents(candidates, typed: typed, locale: locale)
         let ordered = ownWordsFirst(fitting, typed: typed) + ownWordsFirst(others, typed: typed)
         let shaped = shapeAndDeduplicate(ordered, typed: typed, locale: locale)
-        return Array(capOwnWords(shaped).prefix(RankingTuning.completionLimit).map(\.word))
+        return Array(capOwnWords(shaped).prefix(RankingTuning.completionLimit))
     }
 
     /// Likely next words. Own words count only when the list knows the pair.
@@ -20,16 +26,16 @@ public nonisolated enum CandidateRanking {
         return Array(capOwnWords(unique).prefix(RankingTuning.completionLimit).map(\.word))
     }
 
-    /// Replacements for a finished word: its completions, then close own words, then spell-checker guesses;
+    /// Replacements for a finished word: the typed letters with accents added, then the other completions and
+    /// one-typo words mixed by score, then close own words, then spell-checker guesses;
     /// word splits go first for an unknown word, last for a known one.
     public static func corrections( // swiftlint:disable:this function_parameter_count
         typed: String,
-        completions: [String],
+        completions: [Candidate],
         userWords: [Candidate],
         guesses: [Candidate],
         splits: [String],
-        closeWords: [String],
-        closeWordsFirst: Bool,
+        closeWords: [Candidate],
         typedIsKnown: Bool,
         locale: Locale
     ) -> [String] {
@@ -42,19 +48,28 @@ public nonisolated enum CandidateRanking {
         let rest = shapeAndDeduplicate(sorted(close) + sorted(guesses), typed: typed, locale: locale)
         var seen: Set<String> = [Folding.caseKey(typed)]
         let restWords = rest.map(\.word)
-        let typos = closeWordsFirst ? closeWords + completions : completions + closeWords
+        // The typed letters with accents added (`mas` → `máš`) lead whatever their score: a skipped accent
+        // is the likeliest fix, and a common one-typo word (`má`) would otherwise beat it.
+        let isAccentFix = { (candidate: Candidate) in Folding.fold(candidate.word, locale: locale) == folded }
+        let accentFixes = completions.filter(isAccentFix)
+        let typos = (accentFixes + mergedByScore(completions.filter { !isAccentFix($0) }, closeWords)).map(\.word)
         let ordered = typedIsKnown ? typos + restWords + splits : splits + typos + restWords
         return ordered.filter { seen.insert(Folding.caseKey($0)).inserted }
     }
 }
 
-private nonisolated extension CandidateRanking {
+nonisolated extension CandidateRanking {
+    /// Frequency plus the weighted pair score, minus the typo's cost. Shared with `CloseWords`,
+    /// so close words and completions compare fairly.
     static func score(_ candidate: Candidate) -> Double {
         var score = Double(candidate.frequency ?? 0) + RankingTuning.pairWeight * Double(candidate.pairScore ?? 0)
+            - Double(candidate.typoCost)
         if candidate.isUserWord, candidate.frequency == nil { score += Double(RankingTuning.unknownOwnWordBonus) }
         return score
     }
+}
 
+private nonisolated extension CandidateRanking {
     /// Best score first. Equal scores keep the input order (so the spell checker's order survives),
     /// except that saved words among them go shorter first, in the places saved words already hold.
     static func sorted(_ candidates: [Candidate]) -> [Candidate] {
@@ -72,6 +87,22 @@ private nonisolated extension CandidateRanking {
             start = end
         }
         return result
+    }
+
+    /// Interleaves two lists by score, keeping each list's own order (like merge sort's merge step).
+    /// A common one-typo word (`how`) then beats a rare completion (`Hoerner`), while a common completion
+    /// (`example`) still beats a rarer one-typo word (`exam`). The first list wins ties.
+    static func mergedByScore(_ first: [Candidate], _ second: [Candidate]) -> [Candidate] {
+        var result: [Candidate] = []
+        var (left, right) = (first[...], second[...])
+        while let next = left.first, let other = right.first {
+            if score(next) >= score(other) {
+                result.append(left.removeFirst())
+            } else {
+                result.append(right.removeFirst())
+            }
+        }
+        return result + left + right
     }
 
     /// Saved words swap among their own places only; other words stay where they are.

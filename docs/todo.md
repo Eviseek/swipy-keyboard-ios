@@ -4,15 +4,6 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 # Typing and suggestions
 
-## Prefer suggestions close to the typed length
-
-Typing `id` offers `identification` instead of fixing it to `is`. A word much longer than what was typed is rarely what the user meant; words of the same or similar length should come first.
-
-- Another example (2026-12-08): swiping down on `hoe` gives `hoerner` instead of `how` (1 letter changed, same length).
-- Found on a device (2026-12-08) with the swipe-down correction of a finished word, not the suggestion bar while typing. The cause is not investigated yet.
-- Where to start: `KeyboardCore/Sources/KeyboardCore/Suggestions/CandidateRanking.swift`. `corrections(…)` puts the completions ahead of close words (`closeWords`) unless `closeWordsFirst`, and `completions(typed:…)` orders those completions by frequency only. Find out which path `id` takes (is it a known word, `typedIsKnown`?) before changing the order. `WordList.completions(prefix:limit:)` picks prefix matches by frequency.
-- Idea: score by length difference to the typed word (with a named weight in `RankingTuning`), so `is` (1 letter changed, same length) beats `identification` (12 letters longer). Keep real completions for longer typed prefixes, where finishing the word is the point.
-
 ## Swipe left after a split deletes only half
 
 Type a word, a space, then swipe down: the correction can split one word into two (a missing-space split, `MissingSpace.splits`), for example `helloworld ` → `hello world `. If the split is wrong and the user swipes left to undo it, only `world` is deleted and `hello` stays. Both words should go, since they came from one correction.
@@ -36,6 +27,16 @@ Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `He
 - Found on a device (2026-12-08). The cause is not investigated yet. Questions to answer first: does it happen only at a sentence start (auto-shift) or also after a manual shift tap? Only on a device, or in the simulator too? With caps lock never touched?
 - Where to start: `KeyboardViewModel.refresh(for:)` sets `shift` from `SmartPunctuation.shouldShift(for:traits:)`, and the double-tap caps lock (`onShiftTapped`, `shiftDoubleTapTask`) is new. Check when shift turns off after a letter, and whether a second touch that starts before the first one lifts (fast typing overlaps touches) still reads the old shift state.
 
+## Tune the swipe-down typo costs
+
+Swipe down now scores one-typo words as word frequency minus the cost of their kind of typo (`RankingTuning`: `neighborKeyCost`, `swappedLettersCost`, `missedLetterCost`, `extraNearLetterCost`, `extraLetterCost`, `farKeyCost`; neighbours come from `KeyNeighbors`). The values were picked on a handful of words with a probe against the bundled lists (2026-12-12), not on a device.
+
+- Try them on a device and note words that come out wrong, with the word before them: the previous word's pair score (`RankingTuning.pairWeight`) can outweigh a typo cost (at a sentence start `He …` gets 36 points, so `hoe` → `how` only just wins).
+- Known open case: `wat` gives `at` before `what` (the `w` counts as a finger brushing the key next to `a`). Decide whether that is acceptable.
+- Accent-only fixes (`mas` → `máš`) still lead as a special case in `CandidateRanking.corrections(…)`. Costs alone can't replace it: `má` (87, an extra `s` next to `a`) still beats `máš` (53).
+- `KeyNeighbors` merges the neighbours of all of a language's layouts (Czech QWERTY and QWERTZ differ in `y` and `z`). Pass the chosen layout in if that turns out to matter.
+- Later, if needed: a small hand-made override list for cases the formula gets wrong, and learning from the suggestion the user picks after swiping down (needs saved data in the app group and Full Access).
+
 # Animation and UI
 
 ## 1. Highlight the middle row during a swipe
@@ -56,3 +57,16 @@ On a device (2026-12-03) the long-press strip (diacritics, or the row of letters
 - Suspect first: the popup height setting in the app (`KeyboardSettings.popupVerticalOffset`, the slider in `SettingsView`). It moves the strip, and since the pressed-key work it moves the tap popup too. Check its value on the device and retest at 0.
 - Then check letters with diacritics (Czech `a`, `e`, `c`) and keys without them (the row strip) separately; they are placed differently (`LongPressStrip.variantTiles` sits over the top row, the row strip over its own row).
 - Decide whether the tap popup should follow the slider at all; it was meant for the strip.
+
+# Emoji
+
+## Keep recent emoji in place
+
+Tapping an emoji in the recent list moves it to the front at once, so the whole list shifts under the finger and the next tap hits a different emoji. Recent emoji should stay where they are while the user picks from them.
+
+- Found 2026-12-12. Wanted behaviour:
+  - Using an emoji that is already in the recent list doesn't move it at all, now or later.
+  - An emoji that is not in the list yet goes to the front, but only after the user closes the emoji panel, never while it is open.
+  - The recent list doesn't scroll: it holds as many emoji as fit in the panel. Once it is full, adding a new emoji drops the last one.
+- Where to start: `RecentEmoji.adding(_:to:)` puts the emoji first and removes its old place, and `KeyboardViewModel.remember(_:)` (`KeyboardViewModel+Emoji.swift`) calls it on every tap and updates `recentEmoji` right away, which the panel shows. Instead, collect new emoji while the panel is open (skip ones already in the list) and add them when it closes. `RecentEmoji.limit` (24) is a fixed count, and the grid in `EmojiPanelView` is a `ScrollView` with an adaptive `LazyVGrid`.
+- Open questions: what counts as closing the panel: switching back to letters, the keyboard going away, or both? Should it still be saved if the keyboard is dismissed while the panel is open? If several new emoji are used in one visit, which goes first: the last one used (newest first, as today)? How many fit without scrolling depends on the panel height and the number of columns (screen width, Dynamic Type), so is the limit a fixed number that fits the smallest screen, or worked out from the layout?

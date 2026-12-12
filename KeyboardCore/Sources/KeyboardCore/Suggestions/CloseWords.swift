@@ -2,58 +2,119 @@ import Foundation
 
 /// Finds common list words exactly one typo away from a typed word (`dovre` → `dobre` → `dobře`).
 /// Words are compared without accents and case, so a word that differs only in accents is not a typo.
+/// Each word carries the cost of its typo (`RankingTuning`), so a likely slip (`hoe` → `how`, `e` is next to `w`)
+/// beats a more common word behind an unlikely one (`he`, an extra letter).
 public nonisolated enum CloseWords {
     private static let alphabet = Array("abcdefghijklmnopqrstuvwxyz")
 
     /// The best `RankingTuning.closeWordLimit` words, best first, shaped like the typed word's case.
-    public static func find(near word: String, list: WordList?, previous: PreviousWord, locale: Locale) -> [String] {
+    /// They keep their frequency, pair score and typo cost, so they can be ranked against completions.
+    public static func find(
+        near word: String, list: WordList?, previous: PreviousWord, language: Language
+    ) -> [Candidate] {
+        let locale = language.locale
         let folded = Folding.fold(word, locale: locale)
         guard let list,
               (RankingTuning.closeWordMinLetters ... RankingTuning.closeWordMaxLetters).contains(folded.count)
         else { return [] }
-        let found = variants(of: folded)
-            .flatMap { list.words(matchingFolded: $0) }
-            .filter { $0.frequency >= RankingTuning.closeWordMinFrequency }
-            .map { scored in
-                let pair = list.pairScore(previous: previous, word: scored.word) ?? 0
-                return (word: scored.word, score: Double(scored.frequency) + RankingTuning.pairWeight * Double(pair))
+        let found = variants(of: folded, neighbors: KeyNeighbors.neighbors(for: language))
+            .flatMap { variant, cost in
+                list.words(matchingFolded: variant)
+                    .filter { $0.frequency >= RankingTuning.closeWordMinFrequency }
+                    .map { scored in
+                        Candidate(
+                            word: scored.word,
+                            frequency: scored.frequency,
+                            pairScore: list.pairScore(previous: previous, word: scored.word),
+                            typoCost: cost
+                        )
+                    }
             }
-        let ordered = found.sorted { $0.score != $1.score ? $0.score > $1.score : $0.word < $1.word }
-        var seen: Set<String> = []
-        return ordered
-            .map(\.word)
-            .filter { seen.insert(Folding.caseKey($0)).inserted }
-            .prefix(RankingTuning.closeWordLimit)
-            .map { CaseMatching.apply(shapeOf: word, to: $0, isUserWord: false, locale: locale) }
+        return best(found, typed: word, locale: locale)
     }
 
-    /// Every string one deletion, substitution, insertion or neighbour swap away, without `folded` itself.
-    private static func variants(of folded: String) -> Set<String> {
+    /// Best score first, one entry per word, capped and shaped like the typed word's case.
+    private static func best(_ found: [Candidate], typed: String, locale: Locale) -> [Candidate] {
+        let score = CandidateRanking.score
+        let ordered = found.sorted { score($0) != score($1) ? score($0) > score($1) : $0.word < $1.word }
+        var seen: Set<String> = []
+        return ordered
+            .filter { seen.insert(Folding.caseKey($0.word)).inserted }
+            .prefix(RankingTuning.closeWordLimit)
+            .map { candidate in
+                var shaped = candidate
+                shaped.word = CaseMatching.apply(shapeOf: typed, to: candidate.word, isUserWord: false, locale: locale)
+                return shaped
+            }
+    }
+
+    /// Every string one deletion, substitution, insertion or neighbour swap away, without `folded` itself,
+    /// with the cost of the cheapest typo that leads to it.
+    private static func variants(of folded: String, neighbors: [Character: Set<Character>]) -> [String: Int] {
         let characters = Array(folded)
-        var result: Set<String> = []
-        for index in characters.indices {
+        let edits = deletionsAndSwaps(of: characters, neighbors: neighbors)
+            + substitutions(of: characters, neighbors: neighbors)
+            + insertions(into: characters)
+        var result: [String: Int] = [:]
+        for (variant, cost) in edits {
+            let key = String(variant)
+            result[key] = min(result[key] ?? .max, cost)
+        }
+        result[folded] = nil
+        return result
+    }
+
+    /// One letter removed (the user typed one too many), or two neighbours swapped.
+    private static func deletionsAndSwaps(
+        of characters: [Character], neighbors: [Character: Set<Character>]
+    ) -> [(variant: [Character], cost: Int)] {
+        characters.indices.flatMap { index in
             var deleted = characters
             deleted.remove(at: index)
-            result.insert(String(deleted))
-            for letter in alphabet {
-                var replaced = characters
-                replaced[index] = letter
-                result.insert(String(replaced))
-            }
+            let cost = isStray(at: index, in: characters, neighbors: neighbors)
+                ? RankingTuning.extraNearLetterCost
+                : RankingTuning.extraLetterCost
+            var edits = [(variant: deleted, cost: cost)]
             if index + 1 < characters.count {
                 var swapped = characters
                 swapped.swapAt(index, index + 1)
-                result.insert(String(swapped))
+                edits.append((variant: swapped, cost: RankingTuning.swappedLettersCost))
+            }
+            return edits
+        }
+    }
+
+    /// Whether the letter at `index` repeats or touches the letter before or after it, so it is likely
+    /// a second key brushed by the same finger.
+    private static func isStray(at index: Int, in characters: [Character], neighbors: [Character: Set<Character>]) -> Bool {
+        let letter = characters[index]
+        return [index - 1, index + 1]
+            .filter(characters.indices.contains)
+            .contains { characters[$0] == letter || (neighbors[characters[$0]]?.contains(letter) ?? false) }
+    }
+
+    /// One letter replaced: cheap when the typed key is next to the replacement, expensive otherwise.
+    private static func substitutions(
+        of characters: [Character], neighbors: [Character: Set<Character>]
+    ) -> [(variant: [Character], cost: Int)] {
+        characters.indices.flatMap { index in
+            alphabet.map { letter in
+                var replaced = characters
+                replaced[index] = letter
+                let isNeighbor = neighbors[characters[index]]?.contains(letter) ?? false
+                return (variant: replaced, cost: isNeighbor ? RankingTuning.neighborKeyCost : RankingTuning.farKeyCost)
             }
         }
-        for index in 0 ... characters.count {
-            for letter in alphabet {
+    }
+
+    /// One letter added (the user left it out).
+    private static func insertions(into characters: [Character]) -> [(variant: [Character], cost: Int)] {
+        (0 ... characters.count).flatMap { index in
+            alphabet.map { letter in
                 var inserted = characters
                 inserted.insert(letter, at: index)
-                result.insert(String(inserted))
+                return (variant: inserted, cost: RankingTuning.missedLetterCost)
             }
         }
-        result.remove(folded)
-        return result
     }
 }

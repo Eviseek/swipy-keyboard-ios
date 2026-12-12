@@ -19,20 +19,7 @@ final class WordListCandidateProvider: CandidateProvider {
     }
 
     func completions(for partialWord: String, after previous: PreviousWord, language: Language) -> [String] {
-        let list = wordList(language)
-        let typed = Folding.fold(partialWord, locale: language.locale)
-        let fromList = list?.completions(prefix: partialWord, limit: Self.listLimit) ?? []
-        var candidates = fromList.map { candidate($0, list: list, previous: previous) }
-        let own = words(language).filter { Folding.fold($0, locale: language.locale).hasPrefix(typed) }
-        candidates += own.map { ownCandidate($0, list: list, previous: previous) }
-        if fromList.count < Self.minListCompletions {
-            let system = checker.completions(
-                forPartialWordRange: Self.range(of: partialWord),
-                in: partialWord,
-                language: language.locale.identifier
-            )
-            candidates += (system ?? []).map { known($0, list: list, previous: previous) }
-        }
+        let candidates = completionCandidates(for: partialWord, after: previous, language: language)
         return CandidateRanking.completions(typed: partialWord, candidates: candidates, locale: language.locale)
     }
 
@@ -62,14 +49,18 @@ final class WordListCandidateProvider: CandidateProvider {
         let foldedWord = Folding.fold(word, locale: language.locale)
         let typedIsKnown = list?.frequency(of: word) != nil
             || own.contains { Folding.fold($0, locale: language.locale) == foldedWord }
+        let completions = CandidateRanking.rankedCompletions(
+            typed: word,
+            candidates: completionCandidates(for: word, after: previous, language: language),
+            locale: language.locale
+        )
         return CandidateRanking.corrections(
             typed: word,
-            completions: completions(for: word, after: previous, language: language),
-            userWords: words(language).map { ownCandidate($0, list: list, previous: previous) },
+            completions: completions,
+            userWords: own.map { ownCandidate($0, list: list, previous: previous) },
             guesses: (guesses ?? []).map { known($0, list: list, previous: previous) },
             splits: MissingSpace.splits(of: word, list: list, ownWords: own, locale: language.locale),
-            closeWords: CloseWords.find(near: word, list: list, previous: previous, locale: language.locale),
-            closeWordsFirst: list?.completions(prefix: word, limit: 1).isEmpty ?? true,
+            closeWords: CloseWords.find(near: word, list: list, previous: previous, language: language),
             typedIsKnown: typedIsKnown,
             locale: language.locale
         )
@@ -81,6 +72,26 @@ final class WordListCandidateProvider: CandidateProvider {
 }
 
 private extension WordListCandidateProvider {
+    /// Every word that could finish `partialWord`: list words, own words, and the spell checker's
+    /// completions when the list has few. Unranked; `CandidateRanking` orders them.
+    func completionCandidates(for partialWord: String, after previous: PreviousWord, language: Language) -> [Candidate] {
+        let list = wordList(language)
+        let typed = Folding.fold(partialWord, locale: language.locale)
+        let fromList = list?.completions(prefix: partialWord, limit: Self.listLimit) ?? []
+        var candidates = fromList.map { candidate($0, list: list, previous: previous) }
+        let own = words(language).filter { Folding.fold($0, locale: language.locale).hasPrefix(typed) }
+        candidates += own.map { ownCandidate($0, list: list, previous: previous) }
+        if fromList.count < Self.minListCompletions {
+            let system = checker.completions(
+                forPartialWordRange: Self.range(of: partialWord),
+                in: partialWord,
+                language: language.locale.identifier
+            )
+            candidates += (system ?? []).map { known($0, list: list, previous: previous) }
+        }
+        return candidates
+    }
+
     func candidate(_ scored: ScoredWord, list: WordList?, previous: PreviousWord) -> Candidate {
         Candidate(
             word: scored.word,
