@@ -27,6 +27,17 @@ Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `He
 - Found on a device (2026-12-08). The cause is not investigated yet. Questions to answer first: does it happen only at a sentence start (auto-shift) or also after a manual shift tap? Only on a device, or in the simulator too? With caps lock never touched?
 - Where to start: `KeyboardViewModel.refresh(for:)` sets `shift` from `SmartPunctuation.shouldShift(for:traits:)`, and the double-tap caps lock (`onShiftTapped`, `shiftDoubleTapTask`) is new. Check when shift turns off after a letter, and whether a second touch that starts before the first one lifts (fast typing overlaps touches) still reads the old shift state.
 
+## Rank swipe-down fixes by how likely the mistake is
+
+Swipe down ranks one-typo words by word frequency alone, so every one-letter change counts the same: `mas` → `má` (a letter deleted) is treated as just as likely as `mas` → `máš` (only accents skipped). Score each candidate as **word frequency + how likely this kind of mistake is** (the "noisy channel" model that spell checkers use), so the right fix comes out of one formula.
+
+- Follows the length-ranking fix (2026-12-12), which merges completions and one-typo words by score and puts accent-only fixes first as a special case. This would replace that special case.
+- Mistake kinds, from most to least likely: accents skipped only (`mas` → `máš`, cost about 0); a neighbouring key (`nevi` → `není`, `v` and `n` are neighbours); two letters swapped (`teh` → `the`); a missing or extra letter (`hoe` → `home`); a key far away. Each gets a named cost in `RankingTuning`.
+- Frequency is already on a log scale (`scripts/build-wordlist.py` stores `8 × ln(count)`), so a cost can be counted in the same points: a cost of 8 means "this mistake is about 2.7× less likely".
+- Where to start: `CloseWords.variants(of:)` produces deletions, substitutions, insertions and swaps but drops which kind each variant is. It has to return the edit kind (and, for a substitution, which two letters), so `CloseWords.find` can subtract the cost. Neighbour keys need data per layout (English QWERTY, Czech).
+- Cases to check it against: `wat` → `what` before `was`, `dobr` → `dobře` before `době`, `mas` → `máš`, `hoe` → `how`, `id` → `is` or `it`. Tune the costs on a device.
+- Later, if needed: a small hand-made override list for cases the formula gets wrong, and learning from the suggestion the user picks after swiping down (needs saved data in the app group and Full Access).
+
 # Animation and UI
 
 ## 1. Highlight the middle row during a swipe
