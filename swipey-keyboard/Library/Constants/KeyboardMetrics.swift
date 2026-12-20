@@ -6,7 +6,14 @@ nonisolated enum KeyboardMetrics {
     static let rowHeight: CGFloat = 54
     static let compactRowHeight: CGFloat = 40
     static let suggestionBarHeight: CGFloat = 40
-    static let emojiCell: CGFloat = 40
+    /// The emoji panel has 7 columns, like the system emoji keyboard.
+    static let emojiColumns = 7
+    /// A 34 pt emoji draws about 40 pt tall. Rows stay this height on every panel size,
+    /// so 4 rows fit even with the suggestion bar off; a taller panel shows the next row below.
+    static let emojiRowHeight: CGFloat = 40
+
+    /// The circle behind the selected category tab.
+    static let emojiTabSelection: CGFloat = 28
     static let emojiTabHeight: CGFloat = 40
     /// How far long-press tiles rise, as a share of the key height.
     static let selectedTileLift: CGFloat = 0.5

@@ -42,12 +42,15 @@ struct EmojiPanelView: View {
 
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: KeyboardMetrics.emojiCell))], spacing: Spacing.space4) {
+            LazyVGrid(columns: columns, spacing: Spacing.space4) {
                 ForEach(emoji, id: \.self) { item in
                     Button { onEmoji(item) } label: {
                         Text(verbatim: item)
                             .textStyle(.emoji)
-                            .frame(maxWidth: .infinity, minHeight: KeyboardMetrics.emojiCell)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: KeyboardMetrics.emojiRowHeight)
+                            // The whole cell takes the tap, not only the glyph.
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -55,6 +58,10 @@ struct EmojiPanelView: View {
         .plainScrollEdges()
         // A new category starts at the top.
         .id(category)
+    }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.space2), count: KeyboardMetrics.emojiColumns)
     }
 
     private var bottomRow: some View {
@@ -66,14 +73,27 @@ struct EmojiPanelView: View {
         }
         .frame(height: KeyboardMetrics.emojiTabHeight)
         .buttonStyle(.plain)
+        // The circle fades between tabs. A fade doesn't move anything, so it stays with Reduce Motion on.
+        .animation(.default, value: category)
     }
 
     private func categoryButton(_ item: EmojiCategory) -> some View {
         Button { category = item } label: {
             Image(systemName: item.symbolName)
-                .textStyle(.keyAction)
+                .textStyle(.emojiTab)
+                // The circle alone can be close to the background color, so the icon fills too.
+                .symbolVariant(item == category ? .fill : .none)
+                // The icon swaps at once; only the circle fades. Fading the icon too crossfades
+                // the outline and filled glyphs, which leaves both half see-through midway and blinks.
+                .contentTransition(.identity)
+                .background {
+                    if item == category {
+                        Circle()
+                            .fill(Color(theme.bottomRow))
+                            .frame(width: KeyboardMetrics.emojiTabSelection, height: KeyboardMetrics.emojiTabSelection)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(Color(item == category ? theme.accent : theme.foreground))
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(item.title))
