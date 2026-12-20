@@ -73,8 +73,7 @@ struct EmojiPanelView: View {
         }
         .frame(height: KeyboardMetrics.emojiTabHeight)
         .buttonStyle(.plain)
-        // The circle and the filled icon fade between tabs. A fade doesn't move anything,
-        // so it stays with Reduce Motion on.
+        // The circle fades between tabs. A fade doesn't move anything, so it stays with Reduce Motion on.
         .animation(.default, value: category)
     }
 
@@ -84,6 +83,9 @@ struct EmojiPanelView: View {
                 .textStyle(.emojiTab)
                 // The circle alone can be close to the background color, so the icon fills too.
                 .symbolVariant(item == category ? .fill : .none)
+                // The icon swaps at once; only the circle fades. Fading the icon too crossfades
+                // the outline and filled glyphs, which leaves both half see-through midway and blinks.
+                .contentTransition(.identity)
                 .background {
                     if item == category {
                         Circle()
