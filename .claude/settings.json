@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && if git diff --quiet HEAD -- '*.swift' && [ -z \"$(git ls-files --others --exclude-standard -- '*.swift')\" ]; then exit 0; fi; xcodebuild -project swipy-keyboard-ios.xcodeproj -scheme swipy-keyboard-ios -destination 'generic/platform=iOS Simulator' -quiet build >&2 || exit 2"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(xcodebuild -project swipy-keyboard-ios.xcodeproj *)"
+    ]
+  }
+}
