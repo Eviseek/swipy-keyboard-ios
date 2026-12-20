@@ -57,3 +57,13 @@ On a device (2026-12-03) the long-press strip (diacritics, or the row of letters
 - Suspect first: the popup height setting in the app (`KeyboardSettings.popupVerticalOffset`, the slider in `SettingsView`). It moves the strip, and since the pressed-key work it moves the tap popup too. Check its value on the device and retest at 0.
 - Then check letters with diacritics (Czech `a`, `e`, `c`) and keys without them (the row strip) separately; they are placed differently (`LongPressStrip.variantTiles` sits over the top row, the row strip over its own row).
 - Decide whether the tap popup should follow the slider at all; it was meant for the strip.
+
+# Emoji
+
+## Recent tab looks empty in the first visit
+
+On the very first use the recent list is empty, so the panel opens on Smileys. If the user picks an emoji and then taps the Recent tab in the same visit, the grid is blank: new emoji only join the shown list when the panel closes (so the list never shifts under the finger). A blank grid with no explanation looks broken.
+
+- Found in review, 2026-12-20. Not started.
+- Options: a short empty-state message in the Recent tab (a String Catalog key), or hide the Recent tab while the shown list is empty.
+- Where to start: `EmojiPanelView.emoji` (the `.recent` case shows `recent`), and `KeyboardViewModel.recentEmoji`, which catches up with `latestRecentEmoji` when the panel closes.

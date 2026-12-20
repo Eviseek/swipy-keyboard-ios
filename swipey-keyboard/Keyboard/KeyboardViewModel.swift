@@ -24,10 +24,10 @@ import Observation
 
     private(set) var showsEmoji = false
     /// What the emoji panel shows. It only catches up with `latestRecentEmoji` when the panel closes.
-    var recentEmoji: [String] = []
+    private(set) var recentEmoji: [String] = []
     /// Every emoji used so far, including this panel visit. Kept in memory too,
     /// because without Full Access saving fails and the list only lasts while the keyboard is open.
-    var latestRecentEmoji: [String] = []
+    private(set) var latestRecentEmoji = RecentEmoji()
     /// Shown while a key is long-pressed.
     var longPressStrip: LongPressStrip?
     /// The character key under the newest finger right now.
@@ -94,8 +94,8 @@ import Observation
         settings = settingsStorage.load()
         let state = stateStorage.load()
         language = state.activeLanguage
-        recentEmoji = state.recentEmoji
-        latestRecentEmoji = state.recentEmoji
+        latestRecentEmoji = RecentEmoji(emoji: state.recentEmoji, useOrder: state.recentEmojiUseOrder)
+        recentEmoji = latestRecentEmoji.emoji
         showsEmoji = false
         layer = .letters
         longPressStrip = nil
@@ -182,13 +182,32 @@ import Observation
             onShiftTapped()
         case .layerSwitch(let target):
             layer = target
-            if showsEmoji { refreshRecentEmoji() }
+            // The panel is closing, so emoji added during this visit can show up now.
+            if showsEmoji { recentEmoji = latestRecentEmoji.emoji }
             showsEmoji = false
         case .globe:
             onNextKeyboard()
         case .emoji:
             showsEmoji = true
         }
+    }
+
+    /// Here rather than in the emoji extension, so `remember` and both recent lists can stay private.
+    func onEmoji(_ emoji: String) {
+        cycler.reset()
+        performTyping([.insert(emoji)])
+        remember(emoji)
+    }
+
+    /// Saves at once, so nothing is lost if the keyboard goes away with the panel open,
+    /// but leaves `recentEmoji` alone: the open panel's list must not move under the finger.
+    private func remember(_ emoji: String) {
+        latestRecentEmoji.use(emoji)
+        var state = stateStorage.load()
+        state.recentEmoji = latestRecentEmoji.emoji
+        state.recentEmojiUseOrder = latestRecentEmoji.useOrder
+        // Without Full Access the list only lasts until the keyboard closes.
+        try? stateStorage.save(state)
     }
 
     /// Applies edits and re-evaluates the capital for the text they lead to.

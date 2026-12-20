@@ -7,8 +7,9 @@ extension EmojiCategory {
         case .smileys: "face.smiling"
         case .people: "hand.wave"
         case .nature: "leaf"
-        case .food: "fork.knife"
-        case .activity: "soccerball"
+        // Every symbol needs a `.fill` variant: the selected tab shows filled.
+        case .food: "carrot"
+        case .activity: "basketball"
         case .travel: "car"
         case .objects: "lightbulb"
         case .symbols: "heart"

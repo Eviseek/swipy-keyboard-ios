@@ -49,6 +49,8 @@ struct EmojiPanelView: View {
                             .textStyle(.emoji)
                             .frame(maxWidth: .infinity)
                             .frame(height: KeyboardMetrics.emojiRowHeight)
+                            // The whole cell takes the tap, not only the glyph.
+                            .contentShape(Rectangle())
                     }
                 }
             }
@@ -71,12 +73,17 @@ struct EmojiPanelView: View {
         }
         .frame(height: KeyboardMetrics.emojiTabHeight)
         .buttonStyle(.plain)
+        // The circle and the filled icon fade between tabs. A fade doesn't move anything,
+        // so it stays with Reduce Motion on.
+        .animation(.default, value: category)
     }
 
     private func categoryButton(_ item: EmojiCategory) -> some View {
         Button { category = item } label: {
             Image(systemName: item.symbolName)
                 .textStyle(.emojiTab)
+                // The circle alone can be close to the background color, so the icon fills too.
+                .symbolVariant(item == category ? .fill : .none)
                 .background {
                     if item == category {
                         Circle()
