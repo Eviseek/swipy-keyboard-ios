@@ -23,7 +23,11 @@ import Observation
     static let languageNameDuration: Duration = .seconds(1)
 
     private(set) var showsEmoji = false
+    /// What the emoji panel shows. It only catches up with `latestRecentEmoji` when the panel closes.
     var recentEmoji: [String] = []
+    /// Every emoji used so far, including this panel visit. Kept in memory too,
+    /// because without Full Access saving fails and the list only lasts while the keyboard is open.
+    var latestRecentEmoji: [String] = []
     /// Shown while a key is long-pressed.
     var longPressStrip: LongPressStrip?
     /// The character key under the newest finger right now.
@@ -91,6 +95,7 @@ import Observation
         let state = stateStorage.load()
         language = state.activeLanguage
         recentEmoji = state.recentEmoji
+        latestRecentEmoji = state.recentEmoji
         showsEmoji = false
         layer = .letters
         longPressStrip = nil
@@ -177,6 +182,7 @@ import Observation
             onShiftTapped()
         case .layerSwitch(let target):
             layer = target
+            if showsEmoji { refreshRecentEmoji() }
             showsEmoji = false
         case .globe:
             onNextKeyboard()

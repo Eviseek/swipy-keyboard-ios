@@ -42,12 +42,13 @@ struct EmojiPanelView: View {
 
     private var grid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: KeyboardMetrics.emojiCell))], spacing: Spacing.space4) {
+            LazyVGrid(columns: columns, spacing: Spacing.space4) {
                 ForEach(emoji, id: \.self) { item in
                     Button { onEmoji(item) } label: {
                         Text(verbatim: item)
                             .textStyle(.emoji)
-                            .frame(maxWidth: .infinity, minHeight: KeyboardMetrics.emojiCell)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: KeyboardMetrics.emojiRowHeight)
                     }
                 }
             }
@@ -55,6 +56,10 @@ struct EmojiPanelView: View {
         .plainScrollEdges()
         // A new category starts at the top.
         .id(category)
+    }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.space2), count: KeyboardMetrics.emojiColumns)
     }
 
     private var bottomRow: some View {
@@ -71,9 +76,15 @@ struct EmojiPanelView: View {
     private func categoryButton(_ item: EmojiCategory) -> some View {
         Button { category = item } label: {
             Image(systemName: item.symbolName)
-                .textStyle(.keyAction)
+                .textStyle(.emojiTab)
+                .background {
+                    if item == category {
+                        Circle()
+                            .fill(Color(theme.bottomRow))
+                            .frame(width: KeyboardMetrics.emojiTabSelection, height: KeyboardMetrics.emojiTabSelection)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(Color(item == category ? theme.accent : theme.foreground))
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(item.title))

@@ -1,8 +1,11 @@
-/// The most recently used emoji, newest first.
+/// The most recently used emoji, newest first. An emoji already in the list keeps its place,
+/// so the list never shifts under the finger.
 nonisolated enum RecentEmoji {
-    static let limit = 24
+    /// As many as the panel shows without scrolling: 4 rows of 7.
+    static let limit = 28
 
     static func adding(_ emoji: String, to recent: [String]) -> [String] {
-        Array(([emoji] + recent.filter { $0 != emoji }).prefix(limit))
+        guard !recent.contains(emoji) else { return recent }
+        return Array(([emoji] + recent).prefix(limit))
     }
 }
