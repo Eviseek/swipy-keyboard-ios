@@ -1,6 +1,6 @@
 # swipy-keyboard-ios
 
-A swipe keyboard: the `swipy-keyboard-ios` app, the `swipey-keyboard` extension and the `KeyboardCore` local package. Code rules are in `.claude/rules/`.
+A swipe keyboard: the `swipy-keyboard-ios` app, the `swipey-keyboard` extension and the `KeyboardCore` local package. Code rules are in `.claude/rules/`; each file loads when you open a file it applies to.
 
 ## Verify
 
