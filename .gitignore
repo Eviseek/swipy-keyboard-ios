@@ -6,6 +6,8 @@ xcuserdata/
 *.xcuserstate
 DerivedData/
 build/
+# The /build skill is not build output
+!.claude/skills/build/
 
 # Swift Package Manager
 .build/
