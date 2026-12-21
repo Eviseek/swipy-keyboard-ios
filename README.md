@@ -5,9 +5,8 @@ An iOS keyboard for Czech and English where you correct, add and delete words by
 **Stack:** Swift 6, SwiftUI, UIKit for touch input, a local Swift package, Python for building the word lists. iOS 17.6+, no third-party dependencies.
 
 <p>
-  <img src="docs/images/keyboard.jpg" width="290" align="top" alt="The keyboard in dark mode: three suggestions above a QWERTY layout, with Czech shown on the space bar">
-  <img src="docs/images/emoji-panel.png" width="290" align="top" alt="The emoji panel on the recently used tab, with category icons along the bottom">
-  <img src="docs/images/settings.png" width="180" align="top" alt="The app's settings: Czech layout, comma key, smart punctuation, suggestion bar, next-word suggestions and popup position">
+  <img src="docs/images/keyboard.png" width="300" align="top" alt="Typing Hey in Notes: three suggestions above a QWERTY layout, with English shown on the space bar">
+  <img src="docs/images/emoji-panel.png" width="300" align="top" alt="The emoji panel in Notes on the recently used tab, with category icons along the bottom">
 </p>
 
 ## Gestures
