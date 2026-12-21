@@ -5,9 +5,8 @@ An iOS keyboard for Czech and English where you correct, add and delete words by
 **Stack:** Swift 6, SwiftUI, UIKit for touch input, a local Swift package, Python for building the word lists. iOS 17.6+, no third-party dependencies.
 
 <p>
-  <img src="docs/images/keyboard.jpg" width="290" align="top" alt="The keyboard in dark mode: three suggestions above a QWERTY layout, with Czech shown on the space bar">
-  <img src="docs/images/emoji-panel.png" width="290" align="top" alt="The emoji panel on the recently used tab, with category icons along the bottom">
-  <img src="docs/images/settings.png" width="180" align="top" alt="The app's settings: Czech layout, comma key, smart punctuation, suggestion bar, next-word suggestions and popup position">
+  <img src="docs/images/keyboard.png" width="300" align="top" alt="Typing Hey in Notes: three suggestions above a QWERTY layout, with English shown on the space bar">
+  <img src="docs/images/emoji-panel.png" width="300" align="top" alt="The emoji panel in Notes on the recently used tab, with category icons along the bottom">
 </p>
 
 ## Gestures
@@ -60,4 +59,6 @@ The code is written with Claude Code. I decide how the keyboard should behave, r
 
 ## Credits
 
-Word frequencies come from the [Leipzig Corpora Collection](https://wortschatz-leipzig.de) (Czech: news 2023, web 2012; English: news 2023, web 2018), licensed under CC BY 4.0.
+The word lists are built from the [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download) by Leipzig University, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Corpora used: Czech news 2023 and web 2012, English news 2023 and web 2018.
+
+Changes made: [`build-wordlist.py`](scripts/build-wordlist.py) counts words and word pairs in the corpora, keeps the most common ones and stores them in a binary format. The original sentences are not included.

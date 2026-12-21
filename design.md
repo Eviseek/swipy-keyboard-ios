@@ -1,6 +1,6 @@
 # iOS Gesture Keyboard (Fleksy replacement) — Design
 
-Date: 2026-11-30. Status: draft for approval.
+Date: 2026-11-30. Updated 2026-12-21 to match the app. Status: v1 is built. Later features have their own specs in `docs/superpowers/specs/`; known issues are in `docs/todo.md`.
 
 ## Intent and why
 The user's favorite keyboard, Fleksy, was cancelled. They want an iOS keyboard they can use daily, built around Fleksy's gesture workflow: fix, add and delete words by swiping, without leaving the keys. Personal use first; possible paywalled publication later.
@@ -42,21 +42,24 @@ The user's favorite keyboard, Fleksy, was cancelled. They want an iOS keyboard t
 - Deployment target: iOS 17 (see Deployment target).
 
 ## Approaches considered (touch handling)
-- **A. SwiftUI Button per key, swipe gestures on the middle row.** Idiomatic but buttons claim touches and fight the swipe and long-press gestures.
-- **B. One touch surface for the whole keyboard (chosen).** SwiftUI draws keys; a single `DragGesture(minimumDistance: 0)` over the keyboard classifies each touch as tap, long-press, or swipe and finds the key by frame lookup. One owner for tap/swipe/long-press rules. Cost: custom hit-testing, accessibility labels added deliberately.
-- **C. UIKit touch view (`touchesBegan` etc.).** Most precise, but UIKit. Kept as the fallback if B hits a wall; the layout and gesture-decision code should be written so the touch source is swappable.
 
-Chosen: B, with C kept in mind. Reason: gestures are the main feature and need one clear owner.
+B was chosen first. On a device it lost letters during two-thumb typing, because `DragGesture` follows one finger at a time, so the touch source is now C. The keys are still drawn in SwiftUI and `TouchClassifier` still owns all the rules.
+
+- **A. SwiftUI Button per key, swipe gestures on the middle row.** Idiomatic but buttons claim touches and fight the swipe and long-press gestures.
+- **B. One touch surface for the whole keyboard (first choice, since replaced).** SwiftUI draws keys; a single `DragGesture(minimumDistance: 0)` over the keyboard classifies each touch as tap, long-press, or swipe and finds the key by frame lookup. One owner for tap/swipe/long-press rules. Cost: custom hit-testing, accessibility labels added deliberately.
+- **C. UIKit touch view (`touchesBegan` etc.).** Most precise, and it follows several fingers, but UIKit. **In use now** (`TouchSurface`). The layout and gesture code didn't depend on the touch source, so only that part was swapped.
+
+Kept from B: one touch surface with one owner for the gesture rules, because gestures are the main feature.
 
 ## Design
 
 ### Components
 1. **Layout model.** Layouts are data: rows of keys, each key with a main character, long-press variants, and a role (letter, shift, delete, space, globe, return). QWERTY, QWERTZ and English are definitions of the same structure. Selection stored in the App Group.
 2. **Keyboard view (SwiftUI).** Renders a layout with the active theme. Keys are not buttons.
-3. **Touch classifier.** One `DragGesture(minimumDistance: 0)`. Resolves a touch to: tap on a key, long-press (opens diacritics popup, still finger required), swipe in the swipe zone, or space-bar action. A swipe cancels a pending long-press once movement passes a threshold. Thresholds are tuned on a real device. Single place for all of these rules.
+3. **Touch classifier.** `TouchSurface` (UIKit) reports every finger, and each finger gets its own `TouchClassifier`. When a second finger lands, a key still being pressed fires at once, which keeps the typed order. The classifier resolves a touch to: tap on a key, long-press (opens diacritics popup, still finger required), swipe in the swipe zone, or space-bar action. A swipe cancels a pending long-press once movement passes a threshold. Thresholds are tuned on a real device. Single place for all of these rules.
 4. **Swipe area.** Up/down swipes work anywhere on the keyboard (any row, including starting on the space bar), as the user verified in Fleksy. A key types only when the finger lifts without having become a swipe, so a swipe never also inserts the letter it started on. The space bar's left/right swipe changes language (direction decides between it and the vertical swipes). Letter-row horizontal swipes: see "Horizontal swipes".
 5. **Text actions.** Operate on `textDocumentProxy`: read last word from `documentContextBeforeInput` (handle nil), replace word via repeated `deleteBackward()` then `insertText()`, delete last word, move cursor with `adjustTextPosition(byCharacterOffset:)`.
-6. **Suggestion engine.** Starts with `UITextChecker` (`guesses`, `completions`) for the current language. Interface kept narrow so a frequency-ranked custom list can replace or supplement it later. `UITextChecker` Czech availability must be verified on a device via `availableLanguages`.
+6. **Suggestion engine.** Bundled, memory-mapped word lists with frequencies and word pairs, combined with the user's own words and `UITextChecker` guesses behind the `CandidateProvider` protocol. v1 started with `UITextChecker` alone. Details: `docs/superpowers/specs/2026-12-02-context-word-prediction-design.md`.
 7. **User dictionary.** Own word list stored as files in the App Group container (not `UITextChecker.learnWord`), per language. Simple, clean format so the later AI cleanup can read it.
 8. **Containing app.** Onboarding (how to enable the keyboard), word list management, theme editor (background, foreground, accent; one theme or light/dark), layout choice (QWERTY/QWERTZ), popup placement setting. Settings shared via App Group.
 9. **Language switch.** Space-bar swipe swaps layout and dictionary between Czech and English. Globe key remains for switching keyboards.
@@ -80,17 +83,17 @@ A theme is `{background, foreground, accent}` stored as RGBA or hex (SwiftUI `Co
 AI word-list cleanup in the containing app only. Calls Claude Sonnet (`claude-sonnet-5-5`) over HTTPS with `URLSession` (no official Swift SDK) using the user's own API key stored in the Keychain; spending limit set in the provider console. The call sits behind a protocol so a backend proxy plus StoreKit paywall can replace it if the app is ever published. Send the list in chunks, request structured JSON with a reason and confidence per suggestion, check `stop_reason`, do not send sampling parameters. Suggestions are shown for the user to approve; nothing is added or deleted automatically. Cloud use is opt-in and sends only the word list.
 
 ## Decided by the user
-Native extension; touch approach B; Czech and English; QWERTY default with QWERTZ option; diacritics by long-press; user-adjustable popup placement; hideable suggestion bar; the five gestures above; no haptics; Full Access on so the keyboard can save words; add-word gesture works blind; themes with background, foreground and accent only, one or two themes; wordlist and themes in containing app; AI cleanup in phase two with Sonnet and own key; Claude writes the code.
+Native extension; one touch surface (approach B, now C); Czech and English; QWERTY default with QWERTZ option; diacritics by long-press; user-adjustable popup placement; hideable suggestion bar; the five gestures above; no haptics; Full Access on so the keyboard can save words; add-word gesture works blind; themes with background, foreground and accent only, one or two themes; wordlist and themes in containing app; AI cleanup in phase two with Sonnet and own key; Claude writes the code.
 
 ## Claude's calls (user can overrule)
-`UITextChecker` first; word list in own App Group files; layouts as data; build order; Keychain storage and protocol boundary for the AI call; hex/RGBA theme storage.
+`UITextChecker` first (word lists were added later); word list in own App Group files; layouts as data; build order; Keychain storage and protocol boundary for the AI call; RGBA theme storage.
 
 Added after builder check (Claude's calls, user can overrule):
 - "Word" = letters incl. Czech diacritics, with apostrophes/hyphens inside the word. Trailing spaces and punctuation (including the auto-inserted space) are skipped when finding a word. Which word is focused: see "Focused word". If `documentContextBeforeInput` is nil or empty, gestures do nothing (no fallback).
 - Active language is global, persisted in the App Group, and survives between fields. It lives in a keyboard-state file that only the extension writes, separate from the settings file that only the app writes, so neither overwrites the other. Czech and English are one keyboard entry in the system list.
 - Theme follows the keyboard's own trait collection (system appearance); if a host forces another appearance, that's accepted for v1.
-- User-added words are merged into suggestions and ranked first, then `UITextChecker` results.
-- If `UITextChecker` has no usable Czech: verify first (spike at build step 3). If missing, bundle a compact open-licensed Czech word list, memory-mapped; English-only suggestions are not acceptable for v1.
+- User-added words are merged into suggestions. How they rank against the word list and `UITextChecker` is in the word prediction spec.
+- `UITextChecker` gives Czech guesses on a device (see the spike below), and a bundled Czech word list was added for ranking and completions.
 - The containing app includes a simple test text field in onboarding.
 
 ## Focused word (decided by the user)
@@ -113,11 +116,11 @@ Swipe left with the cursor in the middle of a word (user's decision): deletes th
 Claude's call for an undefined case: swipe left right after a lone punctuation mark with no space (`good.|`) deletes just that mark.
 
 ## Suggestion list behavior (decided by the user)
-- Candidate list = user's own words mixed with `UITextChecker` guesses. Position 0 is the word as typed; default position is always 0.
+- Candidate list = the bundled word list, the user's own words and `UITextChecker` guesses, ranked together (see the word prediction and missing-space specs). Position 0 is the word as typed; default position is always 0.
 - Swipe down: position +1 and replace the word with that candidate (1st, 2nd, 3rd...). Swipe up: position -1 (back toward the typed word).
 - Swipe up at position 0 (never moved, or scrolled back): add the last typed word to the user dictionary.
 - The keyboard tracks the current position. Position resets to 0 on typing, deleting, or cursor movement.
-- No auto-correct. Nothing changes without a swipe. (An optional auto-correct setting is out of scope for v1.)
+- No auto-correct. Nothing changes without a swipe or a tap on a suggestion. (An optional auto-correct setting is out of scope for v1.)
 - Claude's call: at the end of the list, further swipes down do nothing (no wrap-around).
 - Words are removed from the dictionary only in the containing app, never from the keyboard. No undo gesture.
 
@@ -131,7 +134,8 @@ Problem to fix (Fleksy flaw): a word saved with a capital (e.g. at sentence star
 ## Smart punctuation (decided by the user; nothing here is automatic on iOS, the extension implements all of it)
 - After `.`, `?`, `!`: a space is inserted automatically and the next letter is capitalized.
 - After `,`: a space is inserted automatically (no capitalization).
-- Typing a space yourself after the auto-space produces two spaces. No auto-removal.
+- Typing a space yourself after the auto-space produces two spaces.
+- A single space typed before `.`, `,`, `?` or `!` is removed (`how are you ?` becomes `how are you? `), except after a digit before `.` or `,`.
 - Double space becomes ". " (as on the system keyboard) when the character before the spaces is not a space or punctuation.
 - One setting in the containing app, "Smart punctuation", enables or disables all of the above together (Claude's call: one switch for v1; can be split later).
 - The host field's capitalization request (`autocapitalizationType`: none/words/sentences/all characters) is always respected, regardless of the setting. Empty or nil `documentContextBeforeInput` is treated as a sentence start (verify on a device).
@@ -159,11 +163,8 @@ Problem to fix (Fleksy flaw): a word saved with a capital (e.g. at sentence star
 ## Deployment target
 iOS 17 (Claude's recommendation; nothing in the design needs a higher version). Enables `@Observable` and current SwiftUI. User may raise it.
 
-## Open items for the user
-None, pending approval of this document.
-
 ## Czech spell-checker spike (2026-11-30)
-On the iOS 18.6 and 27.0 simulators `UITextChecker.availableLanguages` lists `cs_CZ`, but for Czech it never reports a misspelling and returns no guesses or completions. English guesses work; completions came back empty on both. Simulators can lack language assets, so this is **inconclusive** until run on a device (app, Debug build: Settings tab > "Debug: spell checker"). If Czech returns nothing there too, a bundled open-licensed word list is needed, as decided above.
+On the iOS 18.6 and 27.0 simulators `UITextChecker.availableLanguages` lists `cs_CZ`, but for Czech it never reports a misspelling and returns no guesses or completions. English guesses work; completions came back empty on both. Simulators can lack language assets, so this was **inconclusive** until run on a device (app, Debug build: Settings tab > "Debug: spell checker"). If Czech returns nothing there too, a bundled open-licensed word list is needed, as decided above.
 
 On the user's device (2026-12-02), Czech guesses work, including adding diacritics.
 

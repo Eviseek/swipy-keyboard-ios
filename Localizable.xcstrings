@@ -620,7 +620,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Word frequencies from the Leipzig Corpora Collection (Czech: news 2023, web 2012; English: news 2023, web 2018), licensed CC BY 4.0."
+            "value" : "Word lists built from the Leipzig Corpora Collection (Czech: news 2023, web 2012; English: news 2023, web 2018), licensed CC BY 4.0. Changed: words and word pairs were counted and the most common kept."
           }
         }
       }
