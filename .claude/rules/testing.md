@@ -64,7 +64,7 @@ final class FakeAuthService: AuthService {
 
 ## Previews and UI tests
 
-- Every scene has a `#Preview` per state (loading, content, error, empty), built with `Container.preview`. They are the fast check for layout and Dynamic Type. Snapshot libraries are optional and need team agreement.
+- Every scene has a `#Preview` per state (loading, content, error, empty), built with `Container.preview`. They are the fast check for layout and Dynamic Type. Snapshot libraries are optional.
 - `.accessibilityIdentifier` only on elements a UI test needs, never as a substitute for `accessibilityLabel`.
 
 ## Do not

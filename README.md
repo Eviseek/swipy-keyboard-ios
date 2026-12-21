@@ -59,4 +59,6 @@ The code is written with Claude Code. I decide how the keyboard should behave, r
 
 ## Credits
 
-Word frequencies come from the [Leipzig Corpora Collection](https://wortschatz-leipzig.de) (Czech: news 2023, web 2012; English: news 2023, web 2018), licensed under CC BY 4.0.
+The word lists are built from the [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download) by Leipzig University, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Corpora used: Czech news 2023 and web 2012, English news 2023 and web 2018.
+
+Changes made: [`build-wordlist.py`](scripts/build-wordlist.py) counts words and word pairs in the corpora, keeps the most common ones and stores them in a binary format. The original sentences are not included.

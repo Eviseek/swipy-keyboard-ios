@@ -24,7 +24,7 @@ extension URLSession: HTTPClient {}
 
 Tests give the service a fake client and never touch the network. A `URLProtocol` stub on a real `URLSession` tests more of the real stack, but its registration is global and leaks between tests. Use it only to test request-building code.
 
-The client library is a project choice (plain `URLSession`, FTAPIKit, Apollo for GraphQL). It stays inside `Service/` and follows the layers above.
+The client library is a project choice (plain `URLSession`, Apollo for GraphQL). It stays inside `Service/` and follows the layers above.
 
 - `async`/`await` only. No completion handlers, no Combine.
 - **Typed endpoints:** base URL, path, method and body in one type per request, not string URLs in services. Base URLs come from `.xcconfig` per environment.
