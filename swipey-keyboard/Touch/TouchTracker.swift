@@ -13,10 +13,15 @@ final class TouchTracker {
     /// landed is gone from here; a held delete stays for the whole repeat.
     var pressedKeys: [PlacedKey] { fingers.values.compactMap(\.classifier.startKey) }
 
-    func began(_ id: SurfaceTouch.ID, at point: CGPoint, geometry: KeyboardGeometry, send: @escaping (TouchEvent) -> Void) {
-        for otherID in fingers.keys {
-            interrupt(otherID, send: send)
+    /// A new finger is landing, so keys still being pressed fire now. Call it before `began` and build
+    /// the geometry in between: a key that fires can turn shift off or switch the layer.
+    func interruptOthers(send: (TouchEvent) -> Void) {
+        for id in fingers.keys {
+            interrupt(id, send: send)
         }
+    }
+
+    func began(_ id: SurfaceTouch.ID, at point: CGPoint, geometry: KeyboardGeometry, send: @escaping (TouchEvent) -> Void) {
         var finger = Finger(classifier: TouchClassifier(thresholds: thresholds), location: point)
         finger.classifier.began(at: point, geometry: geometry)
         fingers[id] = finger
