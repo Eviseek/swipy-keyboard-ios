@@ -20,13 +20,6 @@ Swiping left deletes words back to the start of the line and then stops: another
 - **Needs investigation:** found 2026-12-08, but on a later try the same day swipe left did go back into the previous line. It doesn't happen every time, so find the steps that reproduce it before changing code. Note the app, the text and the cursor position the next time it gets stuck. Questions to answer first: does it happen in every app (Notes, Messages, a web field), or only some? Is the line above empty or full of words? Only on a device, or in the simulator too?
 - Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`. On paper `deletePreviousWord` already deletes a line break (`deleteBackward(count: 1)` for anything that is not a word or a space), but it returns nothing when `context.before` is empty. A suspect to check, not a confirmed cause: the host app's `documentContextBeforeInput` may stop at the line break and report nothing before it, while the delete key works because it deletes without reading the context. Log `context.before` at the start of a line to find out.
 
-## Second letter capitalized when typing fast
-
-Typing quickly at the start of a sentence sometimes gives `HEllo` instead of `Hello`: shift should apply to the first letter only, but the second letter comes out as a capital too.
-
-- Found on a device (2026-12-08). The cause is not investigated yet. Questions to answer first: does it happen only at a sentence start (auto-shift) or also after a manual shift tap? Only on a device, or in the simulator too? With caps lock never touched?
-- Where to start: `KeyboardViewModel.refresh(for:)` sets `shift` from `SmartPunctuation.shouldShift(for:traits:)`, and the double-tap caps lock (`onShiftTapped`, `shiftDoubleTapTask`) is new. Check when shift turns off after a letter, and whether a second touch that starts before the first one lifts (fast typing overlaps touches) still reads the old shift state.
-
 ## Tune the swipe-down typo costs
 
 Swipe down now scores one-typo words as word frequency minus the cost of their kind of typo (`RankingTuning`: `neighborKeyCost`, `swappedLettersCost`, `missedLetterCost`, `extraNearLetterCost`, `extraLetterCost`, `farKeyCost`; neighbours come from `KeyNeighbors`). The values were picked on a handful of words with a probe against the bundled lists (2026-12-12), not on a device.
