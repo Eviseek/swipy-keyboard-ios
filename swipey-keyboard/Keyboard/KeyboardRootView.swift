@@ -129,7 +129,7 @@ struct KeyboardRootView: View {
         let send = { (event: TouchEvent) in viewModel.onTouch(event, geometry: geometry) }
         switch touch.phase {
         case .began:
-            tracker.interruptOthers(send: send)
+            tracker.interruptOthers { viewModel.onInterruptedTouch($0, geometry: geometry) }
             onLanding(touch, size: size)
         case .moved:
             tracker.moved(touch.id, to: touch.location, send: send)

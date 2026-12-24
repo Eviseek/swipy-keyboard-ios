@@ -33,6 +33,13 @@ extension KeyboardViewModel {
         }
     }
 
+    /// Another finger landed while this one was still down. Shift held for the next key asks for a capital,
+    /// so it never turns off a shift that is already on.
+    func onInterruptedTouch(_ event: TouchEvent, geometry: KeyboardGeometry) {
+        if case .tap(let key) = event, key.role == .shift, keepsShiftWhenHeld { return }
+        onTouch(event, geometry: geometry)
+    }
+
     private func insertSelectedTile() {
         guard let text = longPressStrip?.selectedText else { return }
         longPressStrip = nil
