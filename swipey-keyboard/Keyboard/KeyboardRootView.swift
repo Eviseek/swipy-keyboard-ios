@@ -38,11 +38,11 @@ struct KeyboardRootView: View {
 
     private var keys: some View {
         GeometryReader { proxy in
-            keyboard(KeyboardGeometry(layout: viewModel.layout, size: proxy.size))
+            keyboard(KeyboardGeometry(layout: viewModel.layout, size: proxy.size), size: proxy.size)
         }
     }
 
-    private func keyboard(_ geometry: KeyboardGeometry) -> some View {
+    private func keyboard(_ geometry: KeyboardGeometry, size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             keyCaps(geometry)
             popups
@@ -50,7 +50,7 @@ struct KeyboardRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay {
             // VoiceOver reaches the keys beneath; the surface is only for fingers.
-            TouchSurface(onTouch: { onSurfaceTouch($0, geometry: geometry) })
+            TouchSurface(onTouch: { onSurfaceTouch($0, geometry: geometry, size: size) })
                 .accessibilityHidden(true)
         }
     }
@@ -125,12 +125,12 @@ struct KeyboardRootView: View {
     }
 
     /// Every finger on the keyboard passes through here.
-    private func onSurfaceTouch(_ touch: SurfaceTouch, geometry: KeyboardGeometry) {
+    private func onSurfaceTouch(_ touch: SurfaceTouch, geometry: KeyboardGeometry, size: CGSize) {
         let send = { (event: TouchEvent) in viewModel.onTouch(event, geometry: geometry) }
         switch touch.phase {
         case .began:
-            viewModel.onPress(geometry.key(at: touch.location))
-            tracker.began(touch.id, at: touch.location, geometry: geometry, send: send)
+            tracker.interruptOthers { viewModel.onInterruptedTouch($0, geometry: geometry) }
+            onLanding(touch, size: size)
         case .moved:
             tracker.moved(touch.id, to: touch.location, send: send)
         case .ended:
@@ -142,6 +142,16 @@ struct KeyboardRootView: View {
         // Feedback stays up while any finger is still down.
         if touch.phase == .ended || touch.phase == .cancelled, tracker.isIdle {
             viewModel.onRelease()
+        }
+    }
+
+    /// Builds the geometry from the layout as it is now, not as last drawn. When typing fast, the previous
+    /// key has just turned shift off but the screen still shows capitals, which gave `HEllo`.
+    private func onLanding(_ touch: SurfaceTouch, size: CGSize) {
+        let geometry = KeyboardGeometry(layout: viewModel.layout, size: size)
+        viewModel.onPress(geometry.key(at: touch.location))
+        tracker.began(touch.id, at: touch.location, geometry: geometry) { event in
+            viewModel.onTouch(event, geometry: geometry)
         }
     }
 }

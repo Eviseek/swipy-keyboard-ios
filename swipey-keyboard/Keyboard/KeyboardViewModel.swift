@@ -284,6 +284,9 @@ import Observation
         bar = barContent(for: context)
     }
 
+    /// Already on or locked, and not the second tap of a double tap, which still has to lock it.
+    var keepsShiftWhenHeld: Bool { shift.isShifted && shiftDoubleTapTask == nil }
+
     /// One tap toggles shift, a second tap soon after locks it, and a tap while locked turns it off.
     private func onShiftTapped() {
         if shiftDoubleTapTask != nil {
