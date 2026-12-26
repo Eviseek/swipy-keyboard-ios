@@ -4,15 +4,6 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 # Typing and suggestions
 
-## Swipe left after a split deletes only half
-
-Type a word, a space, then swipe down: the correction can split one word into two (a missing-space split, `MissingSpace.splits`), for example `helloworld ` → `hello world `. If the split is wrong and the user swipes left to undo it, only `world` is deleted and `hello` stays. Both words should go, since they came from one correction.
-
-- Found 2026-12-08. Not investigated yet.
-- Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`, which only sees the text and deletes one word. The view model has to remember that the last edit was a split suggestion (the `SuggestionCycler` already tracks what swipe down inserted), and swipe left then deletes the whole replacement.
-- Open question: should swipe left after a split delete both words, or restore the word as it was typed (`helloworld`)? Swipe up already steps back through the suggestions, so deleting both is probably right for swipe left.
-- When does it stop counting? Any typing, cursor move or other edit afterwards should end it, as `cycler.reset()` does today.
-
 ## Swipe left stuck at the start of a line
 
 Swiping left deletes words back to the start of the line and then stops: another swipe does nothing, so the user can't get back to the previous line. The delete key goes on into the previous line, and swipe left should do the same: delete the line break, then the words before it.
