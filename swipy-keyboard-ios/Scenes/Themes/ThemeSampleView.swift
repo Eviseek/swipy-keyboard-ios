@@ -14,7 +14,8 @@ struct ThemeSampleView: View {
         VStack(spacing: Spacing.space4) {
             letterRow(topLetters)
             letterRow(middleLetters)
-                .background(Color(theme.swipeHighlight))
+                // Without a shape, the form rounds the ends of the band on iOS 27.
+                .background(Color(theme.swipeHighlight), in: Rectangle())
             bottomRow
         }
         .foregroundStyle(Color(theme.foreground))
