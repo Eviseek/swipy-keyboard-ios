@@ -44,6 +44,7 @@ struct KeyboardRootView: View {
 
     private func keyboard(_ geometry: KeyboardGeometry, size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
+            middleRowBand(geometry.middleRowFrame)
             keyCaps(geometry)
             popups
         }
@@ -53,6 +54,19 @@ struct KeyboardRootView: View {
             TouchSurface(onTouch: { onSurfaceTouch($0, geometry: geometry, size: size) })
                 .accessibilityHidden(true)
         }
+    }
+
+    /// Lights up behind the second row when a swipe begins. A color change, so Reduce Motion keeps it.
+    /// A spring, so a new swipe picks up smoothly from the shade on screen.
+    private func middleRowBand(_ frame: CGRect) -> some View {
+        let isOn = viewModel.highlightsMiddleRow
+        let seconds = isOn ? KeyboardMetrics.rowHighlightRiseSeconds : KeyboardMetrics.rowHighlightFadeSeconds
+        return Color(viewModel.theme.swipeHighlight)
+            .opacity(isOn ? 1 : 0)
+            .animation(.smooth(duration: seconds), value: isOn)
+            .frame(width: frame.width, height: frame.height)
+            .offset(x: frame.minX, y: frame.minY)
+            .accessibilityHidden(true)
     }
 
     private func keyCaps(_ geometry: KeyboardGeometry) -> some View {

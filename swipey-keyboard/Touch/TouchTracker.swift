@@ -39,7 +39,7 @@ final class TouchTracker {
     func ended(_ id: SurfaceTouch.ID, at point: CGPoint, send: (TouchEvent) -> Void) {
         guard var finger = fingers.removeValue(forKey: id) else { return }
         finger.timer?.cancel()
-        if let event = finger.classifier.ended(at: point) { send(event) }
+        finger.classifier.ended(at: point).forEach(send)
     }
 
     /// The system took the touch away.

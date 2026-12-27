@@ -41,6 +41,9 @@ struct ThemesView: View {
             ColorPicker(selection: theme.bottomRow.swiftUIColor, supportsOpacity: false) {
                 Text(.themesBottomRow)
             }
+            ColorPicker(selection: theme.swipeHighlight.swiftUIColor, supportsOpacity: false) {
+                Text(.themesSwipeHighlight)
+            }
             ColorPicker(selection: theme.foreground.swiftUIColor, supportsOpacity: false) {
                 Text(.themesForeground)
             }
