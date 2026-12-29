@@ -22,5 +22,6 @@ A swipe keyboard: the `swipy-keyboard-ios` app, the `swipey-keyboard` extension 
 
 - Branch from `main` as `feature/<short-name>`. Never commit to `main`, and never merge a PR.
 - Commit subject: imperative and plain, saying what the user notices ("Keep recent emoji in place…"). The body says why, wrapped at 72 characters.
+- Before opening any PR, including small changes made without `/build`, run `/code-review high` on the branch. Fix the confirmed findings, and list what is still open under `## Review`.
 - Review fixes go in their own commit. Its body starts with `From review:` followed by bullets.
 - PR body: `## Summary` (one bold lead-in per change), `## Review` (what was found and what is still open), `## Testing` (what was built or run, plus a "Check on a device" list).
