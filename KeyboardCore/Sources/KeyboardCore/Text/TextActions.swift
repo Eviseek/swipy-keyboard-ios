@@ -7,7 +7,9 @@ public nonisolated enum TextActions {
     /// Holding delete, once it deletes by word. Like `deleteWord`, but it never touches
     /// the text after the cursor, as the system keyboard does.
     public static func deletePreviousWord(in context: TextContext) -> [TextEdit] {
-        guard let last = context.before.last else { return [] }
+        // The host may hide the text before a line break. A plain delete, like the delete key's, still gets
+        // past it, and does nothing at the real start of the text.
+        guard let last = context.before.last else { return [.deleteBackward(count: 1)] }
         if last == " " { return deleteBeforeSpace(in: context.before) }
         if last.isWordCharacter {
             return [.deleteBackward(count: trailingWordLength(of: context.before))]
