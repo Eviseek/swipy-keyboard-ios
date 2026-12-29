@@ -37,6 +37,15 @@ The user saves a wrong spelling together with the right word (`teh` → `the`), 
 
 # Animation and UI
 
+## Make the long press on "." quicker
+
+Holding `.` to pick another mark (`?`, `!`, `,`) takes too long. These marks are typed often, so choosing one should feel nearly as quick as a tap.
+
+- Requested 2026-12-29. Not started.
+- Every key except delete waits the same 400 ms (`TouchThresholds.longPressDelay`, used by `TouchClassifier.holdDelay`). Delete already has its own delay there, so `.` can get a shorter one the same way.
+- To decide: the delay for `.` (try about 200 ms on a device). Too short, and a slow tap opens the strip instead of typing a period.
+- Other options: open the strip as soon as the finger slides off `.`, without waiting (needs care, because a swipe on the bottom row changes the suggestion), or change the order of `LayoutData.periodVariants` so `?` and `!` need the least sliding.
+
 ## Revisit where the long-press strip sits
 
 On a device (2026-12-03) the long-press strip (diacritics, or the row of letters) showed much higher than expected. The strip's own code (`LongPressStripView`, `LongPressStrip`) didn't change; the tap popup now rises to the same height as the strip's selected tile.
