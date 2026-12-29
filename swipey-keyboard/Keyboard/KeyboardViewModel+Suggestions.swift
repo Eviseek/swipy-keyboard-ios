@@ -20,6 +20,23 @@ extension KeyboardViewModel {
         apply(cycler.up(), to: word, in: context)
     }
 
+    /// Swipe left: the word before the cursor, or every word of a split the last swipe put in.
+    func deleteWordOrReplacement() {
+        let context = editor.context()
+        let replacement = cycleContext?.isSamePlace(as: context) == true ? cycler.currentWord : nil
+        if let replacement, TextActions.hasMarksAfterMultiWordReplacement(replacement, in: context) {
+            // This swipe only drops a mark. The cycle goes on, so the next one still knows the words belong together.
+            let edits = TextActions.deleteWord(in: context)
+            cycleContext = context.applying(edits)
+            perform(edits)
+            return
+        }
+        // Before the edit, so the bar is rebuilt without the finished cycle.
+        cycler.reset()
+        let edits = replacement.flatMap { TextActions.deleteMultiWordReplacement($0, in: context) }
+        perform(edits ?? TextActions.deleteWord(in: context))
+    }
+
     /// A tap on a suggestion slot. Ignored when the bar was built for text that has since changed.
     func onBarWordTapped(at index: Int) {
         let context = editor.context()

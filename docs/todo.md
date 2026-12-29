@@ -2,24 +2,6 @@
 
 Found while trying the first version on a device (2026-12-01). Not started.
 
-# Typing and suggestions
-
-## Swipe left after a split deletes only half
-
-Type a word, a space, then swipe down: the correction can split one word into two (a missing-space split, `MissingSpace.splits`), for example `helloworld ` → `hello world `. If the split is wrong and the user swipes left to undo it, only `world` is deleted and `hello` stays. Both words should go, since they came from one correction.
-
-- Found 2026-12-08. Not investigated yet.
-- Where to start: `.swipeLeft` in `KeyboardViewModel+Touches.swift` calls `TextActions.deleteWord(in:)`, which only sees the text and deletes one word. The view model has to remember that the last edit was a split suggestion (the `SuggestionCycler` already tracks what swipe down inserted), and swipe left then deletes the whole replacement.
-- Open question: should swipe left after a split delete both words, or restore the word as it was typed (`helloworld`)? Swipe up already steps back through the suggestions, so deleting both is probably right for swipe left.
-- When does it stop counting? Any typing, cursor move or other edit afterwards should end it, as `cycler.reset()` does today.
-
-## Confirm swipe left no longer sticks at the start of a line
-
-Found in Notes on 2026-12-08, but not every time, and never reproduced. Swipe left did nothing when the host app reported no text before the cursor; it now sends one plain delete instead (2026-12-27). That fits the bug, but isn't confirmed as its cause.
-
-- Check in Notes on a device: at the start of a line, swipe left should join it to the line above, and the next swipe should delete a word. Try it with the line above empty and with words in it.
-- If it still sticks, log `context.before` at the start of the line. Remove this item once it has held up.
-
 ## Tune the swipe-down typo costs
 
 Swipe down now scores one-typo words as word frequency minus the cost of their kind of typo (`RankingTuning`: `neighborKeyCost`, `swappedLettersCost`, `missedLetterCost`, `extraNearLetterCost`, `extraLetterCost`, `farKeyCost`; neighbours come from `KeyNeighbors`). The values were picked on a handful of words with a probe against the bundled lists (2026-12-12), not on a device.

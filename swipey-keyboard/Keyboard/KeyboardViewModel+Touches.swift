@@ -4,12 +4,13 @@ import KeyboardCore
 extension KeyboardViewModel {
     func onTouch(_ event: TouchEvent, geometry: KeyboardGeometry) {
         // Typing, deleting and cursor moves start the suggestion list over.
-        if event != .swipeUp, event != .swipeDown { cycler.reset() }
+        // Swipe left does it itself, because it first needs to know what the last swipe put in.
+        if event != .swipeUp, event != .swipeDown, event != .swipeLeft { cycler.reset() }
         switch event {
         case .tap(let key):
             onTap(key)
         case .swipeLeft:
-            perform(TextActions.deleteWord(in: editor.context()))
+            deleteWordOrReplacement()
         case .swipeRight:
             perform(TextActions.addDot(in: editor.context()))
         case .swipeUp:
