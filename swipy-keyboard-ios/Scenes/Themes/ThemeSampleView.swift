@@ -1,38 +1,45 @@
 import KeyboardCore
 import SwiftUI
 
-/// A few keys drawn in the theme's colors, one of them pressed, above a strip of the bottom row.
+/// A few keys drawn in the theme's colors: one pressed, the middle row lit as during a swipe,
+/// and a strip of the bottom row.
 struct ThemeSampleView: View {
     let theme: Theme
 
-    private let letters = ["Q", "W", "E", "R", "T", "Y"]
-    private let pressedIndex = 2
+    private let topLetters = ["Q", "W", "E", "R", "T", "Y"]
+    private let middleLetters = ["A", "S", "D", "F", "G", "H"]
+    private let pressedLetter = "E"
 
     var body: some View {
         VStack(spacing: Spacing.space4) {
-            letterRow
+            letterRow(topLetters)
+            letterRow(middleLetters)
+                // Without a shape, the form rounds the ends of the band on iOS 27.
+                .background(Color(theme.swipeHighlight), in: Rectangle())
             bottomRow
         }
         .foregroundStyle(Color(theme.foreground))
-        .padding(Spacing.space8)
+        // The rows add their own side padding, so the highlight can reach the edges.
+        .padding(.vertical, Spacing.space8)
         .background(Color(theme.background), in: RoundedRectangle(cornerRadius: CornerRadius.radius12))
         .accessibilityElement()
         .accessibilityLabel(Text(.themesSample))
     }
 
-    private var letterRow: some View {
+    private func letterRow(_ letters: [String]) -> some View {
         HStack(spacing: Spacing.space4) {
-            ForEach(Array(letters.enumerated()), id: \.offset) { index, letter in
+            ForEach(letters, id: \.self) { letter in
                 Text(verbatim: letter)
                     .textStyle(.sampleKey)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Spacing.space8)
                     .background(
-                        index == pressedIndex ? Color(theme.accent) : .clear,
+                        letter == pressedLetter ? Color(theme.accent) : .clear,
                         in: RoundedRectangle(cornerRadius: CornerRadius.radius8)
                     )
             }
         }
+        .padding(.horizontal, Spacing.space8)
     }
 
     private var bottomRow: some View {
@@ -43,6 +50,7 @@ struct ThemeSampleView: View {
             bottomKey("return")
         }
         .textStyle(.sampleKey)
+        .padding(.horizontal, Spacing.space8)
     }
 
     private func bottomKey(_ symbol: String) -> some View {

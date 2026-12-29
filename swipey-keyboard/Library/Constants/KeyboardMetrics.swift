@@ -31,4 +31,7 @@ nonisolated enum KeyboardMetrics {
     static let languageNameRestOpacity = 0.25
     /// How long the name takes to fade back after a language switch.
     static let languageNameFadeSeconds = 0.4
+    /// The middle row lights up quickly when a swipe begins, then fades slowly: about a second in total.
+    static let rowHighlightRiseSeconds = 0.15
+    static let rowHighlightFadeSeconds = 0.85
 }

@@ -22,6 +22,10 @@ import Observation
     /// How long the language name stays at full strength after a switch.
     static let languageNameDuration: Duration = .seconds(1)
 
+    /// True while the middle row lights up after a swipe began; the view then fades it back.
+    private(set) var highlightsMiddleRow = false
+    private var rowHighlightTask: Task<Void, Never>?
+
     private(set) var showsEmoji = false
     /// What the emoji panel shows. It only catches up with `latestRecentEmoji` when the panel closes.
     private(set) var recentEmoji: [String] = []
@@ -104,6 +108,7 @@ import Observation
         pressedKeys = []
         languageNameTask?.cancel()
         showsLanguageName = false
+        clearRowHighlight()
         cycler.reset()
         typingContext = nil
         // Caps lock lasts while the keyboard is open, like the system keyboard's.
@@ -189,6 +194,7 @@ import Observation
             onNextKeyboard()
         case .emoji:
             showsEmoji = true
+            clearRowHighlight()
         }
     }
 
@@ -245,6 +251,23 @@ import Observation
             guard !Task.isCancelled else { return }
             self?.showsLanguageName = false
         }
+    }
+
+    /// Hints that the middle row is the natural place to swipe. A new swipe restarts it.
+    func highlightMiddleRow() {
+        rowHighlightTask?.cancel()
+        highlightsMiddleRow = true
+        rowHighlightTask = Task { [weak self, clock] in
+            try? await clock.sleep(for: .seconds(KeyboardMetrics.rowHighlightRiseSeconds))
+            guard !Task.isCancelled else { return }
+            self?.highlightsMiddleRow = false
+        }
+    }
+
+    /// The keys are going away, so the highlight must not be there when they return.
+    private func clearRowHighlight() {
+        rowHighlightTask?.cancel()
+        highlightsMiddleRow = false
     }
 
     private func type(_ key: KeySpec) {

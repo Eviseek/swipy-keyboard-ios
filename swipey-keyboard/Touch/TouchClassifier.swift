@@ -27,8 +27,9 @@ nonisolated struct TouchClassifier: Sendable {
         defer { touch = current }
         switch current.phase {
         case .pressing:
-            if current.travel(to: point) >= thresholds.swipeDistance { current.phase = .swiping }
-            return nil
+            guard current.travel(to: point) >= thresholds.swipeDistance else { return nil }
+            current.phase = .swiping
+            return current.geometry.isInBottomRow(current.start) ? nil : .swipeBegan
         case .swiping, .repeatingDelete:
             return nil
         case .longPress:
@@ -78,8 +79,19 @@ nonisolated struct TouchClassifier: Sendable {
     }
 
     /// A key fires only here, so a swipe never types the key it started on.
-    mutating func ended(at point: CGPoint) -> TouchEvent? {
-        _ = moved(to: point)
+    /// A flick can be so fast that it is recognised only now; then the swipe's start comes before its result.
+    mutating func ended(at point: CGPoint) -> [TouchEvent] {
+        // Any other last step, such as a cursor move, is dropped: the finger is already leaving.
+        let start = moved(to: point) == .swipeBegan ? TouchEvent.swipeBegan : nil
+        return [start, result(at: point)].compactMap(\.self)
+    }
+
+    mutating func cancel() {
+        touch = nil
+    }
+
+    /// What the finished touch does, if anything.
+    private mutating func result(at point: CGPoint) -> TouchEvent? {
         guard let current = touch else { return nil }
         touch = nil
         switch current.phase {
@@ -89,10 +101,6 @@ nonisolated struct TouchClassifier: Sendable {
         // The repeat already deleted; lifting adds nothing.
         case .cursorDrag, .repeatingDelete: return nil
         }
-    }
-
-    mutating func cancel() {
-        touch = nil
     }
 
     private func swipe(_ touch: Touch, to point: CGPoint) -> TouchEvent? {

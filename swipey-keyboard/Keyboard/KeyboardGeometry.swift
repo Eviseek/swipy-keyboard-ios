@@ -8,6 +8,12 @@ nonisolated struct KeyboardGeometry: Sendable, Equatable {
 
     var keys: [PlacedKey] { rows.flatMap(\.self) }
 
+    /// The second row's band across the full width, including the space beside a short row.
+    var middleRowFrame: CGRect {
+        guard rows.count > 1, let key = rows[1].first else { return .zero }
+        return CGRect(x: 0, y: key.frame.minY, width: width, height: key.frame.height)
+    }
+
     init(layout: KeyboardLayout, size: CGSize) {
         width = size.width
         let rowHeight = size.height / CGFloat(max(layout.rows.count, 1))

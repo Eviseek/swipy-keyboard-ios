@@ -781,6 +781,18 @@
         }
       }
     },
+    "themesSwipeHighlight" : {
+      "comment" : "Color picker: color the keyboard's middle row briefly lights up in when the user swipes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe highlight"
+          }
+        }
+      }
+    },
     "wordListEmptyTitle" : {
       "comment" : "Title when the user has not saved any word in the selected language.",
       "extractionState" : "manual",
