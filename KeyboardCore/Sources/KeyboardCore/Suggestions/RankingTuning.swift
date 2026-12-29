@@ -29,8 +29,10 @@ nonisolated enum RankingTuning {
     static let swappedLettersCost = 4
     /// A letter left out (`hoe` → `home`). Cheap enough that `wich` gives `which` before `with`.
     static let missedLetterCost = 5
-    /// A letter too many that repeats or touches a key typed next to it, like a finger brushing a second key
-    /// (`helllo` → `hello`). Dearer than a missed letter, so `wat` gives `what` before `at` (`w` is next to `a`).
+    /// A letter typed twice (`hhere` → `here`). As cheap as a missed letter, so `there` doesn't win.
+    static let repeatedLetterCost = 5
+    /// A letter too many that touches a key typed next to it, like a finger brushing a second key
+    /// (`thwe` → `the`). Dearer than a missed letter, so `wat` gives `what` before `at` (`w` is next to `a`).
     static let extraNearLetterCost = 14
     /// A letter too many, far from the keys around it. Rare, so `hoe` is not read as `he` with a stray `o`.
     static let extraLetterCost = 50

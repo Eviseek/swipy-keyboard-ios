@@ -71,9 +71,7 @@ public nonisolated enum CloseWords {
         characters.indices.flatMap { index in
             var deleted = characters
             deleted.remove(at: index)
-            let cost = isStray(at: index, in: characters, neighbors: neighbors)
-                ? RankingTuning.extraNearLetterCost
-                : RankingTuning.extraLetterCost
+            let cost = extraLetterCost(at: index, in: characters, neighbors: neighbors)
             var edits = [(variant: deleted, cost: cost)]
             if index + 1 < characters.count {
                 var swapped = characters
@@ -84,13 +82,16 @@ public nonisolated enum CloseWords {
         }
     }
 
-    /// Whether the letter at `index` repeats or touches the letter before or after it, so it is likely
-    /// a second key brushed by the same finger.
-    private static func isStray(at index: Int, in characters: [Character], neighbors: [Character: Set<Character>]) -> Bool {
+    /// What the letter at `index` costs as one too many: cheapest when it repeats the letter before or after it,
+    /// dearer when it only touches that letter's key (likely brushed by the same finger), dearest otherwise.
+    private static func extraLetterCost(
+        at index: Int, in characters: [Character], neighbors: [Character: Set<Character>]
+    ) -> Int {
         let letter = characters[index]
-        return [index - 1, index + 1]
-            .filter(characters.indices.contains)
-            .contains { characters[$0] == letter || (neighbors[characters[$0]]?.contains(letter) ?? false) }
+        let adjacent = [index - 1, index + 1].filter(characters.indices.contains).map { characters[$0] }
+        if adjacent.contains(letter) { return RankingTuning.repeatedLetterCost }
+        let isBrushed = adjacent.contains { neighbors[$0]?.contains(letter) ?? false }
+        return isBrushed ? RankingTuning.extraNearLetterCost : RankingTuning.extraLetterCost
     }
 
     /// One letter replaced: cheap when the typed key is next to the replacement, expensive otherwise.
