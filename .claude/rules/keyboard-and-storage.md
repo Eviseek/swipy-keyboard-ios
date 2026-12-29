@@ -10,7 +10,7 @@ paths:
 - **No network calls** in the extension or `KeyboardCore`. The setup screen promises that nothing typed leaves the device, and iOS doesn't enforce it with Full Access on.
 - iOS kills extensions that use too much memory. Keep the word lists memory-mapped (`WordList`); never load one into Swift collections.
 - Without Full Access the App Group can't be reached. Typing must still work with default settings.
-- `documentContextBeforeInput` can be `nil` or cut short by the host app. A gesture with no context does nothing.
+- `documentContextBeforeInput` can be `nil` or cut short by the host app. A gesture with no context does nothing, except deleting (swipe left, or holding delete), which sends one plain delete like the delete key.
 
 ## Where code goes
 - Text rules, ranking and layouts are pure functions in `KeyboardCore`, which has no UIKit or SwiftUI. They return `[TextEdit]`; only `ProxyTextEditor` touches `textDocumentProxy`.

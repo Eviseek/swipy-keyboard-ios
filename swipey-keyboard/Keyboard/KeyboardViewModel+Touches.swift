@@ -4,15 +4,19 @@ import KeyboardCore
 extension KeyboardViewModel {
     func onTouch(_ event: TouchEvent, geometry: KeyboardGeometry) {
         // Typing, deleting and cursor moves start the suggestion list over. The start of a swipe doesn't:
-        // it may turn out to be the next step up or down the list.
-        if event != .swipeBegan, event != .swipeUp, event != .swipeDown { cycler.reset() }
+        // it may turn out to be the next step up or down the list. Swipe left does it itself, because it
+        // first needs to know what the last swipe put in.
+        switch event {
+        case .swipeBegan, .swipeUp, .swipeDown, .swipeLeft: break
+        default: cycler.reset()
+        }
         switch event {
         case .tap(let key):
             onTap(key)
         case .swipeBegan:
             highlightMiddleRow()
         case .swipeLeft:
-            perform(TextActions.deleteWord(in: editor.context()))
+            deleteWordOrReplacement()
         case .swipeRight:
             perform(TextActions.addDot(in: editor.context()))
         case .swipeUp:

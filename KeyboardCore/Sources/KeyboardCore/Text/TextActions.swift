@@ -4,10 +4,32 @@ public nonisolated enum TextActions {
         deleteWordAroundCursor(in: context) ?? deletePreviousWord(in: context)
     }
 
+    /// Swipe left right after a swipe put in several words at once (`helloworld ` → `hello world `):
+    /// they came from one correction, so they go together, with the space behind them.
+    /// Nil for a one-word replacement, or when the text before the cursor doesn't end with it.
+    public static func deleteMultiWordReplacement(_ replacement: String, in context: TextContext) -> [TextEdit]? {
+        guard replacement.contains(" ") else { return nil }
+        let space = context.before.last == " " ? 1 : 0
+        guard context.before.dropLast(space).hasSuffix(replacement) else { return nil }
+        return [.deleteBackward(count: replacement.count + space)]
+    }
+
+    /// True when only marks and a space stand between a multi-word replacement and the cursor (`hello world, `).
+    public static func hasMarksAfterMultiWordReplacement(_ replacement: String, in context: TextContext) -> Bool {
+        guard replacement.contains(" ") else { return false }
+        let space = context.before.last == " " ? 1 : 0
+        var rest = context.before.dropLast(space)
+        guard rest.last?.isMark == true else { return false }
+        while rest.last?.isMark == true { rest.removeLast() }
+        return rest.hasSuffix(replacement)
+    }
+
     /// Holding delete, once it deletes by word. Like `deleteWord`, but it never touches
     /// the text after the cursor, as the system keyboard does.
     public static func deletePreviousWord(in context: TextContext) -> [TextEdit] {
-        guard let last = context.before.last else { return [] }
+        // The host may hide the text before a line break. A plain delete, like the delete key's, still gets
+        // past it, and does nothing at the real start of the text.
+        guard let last = context.before.last else { return [.deleteBackward(count: 1)] }
         if last == " " { return deleteBeforeSpace(in: context.before) }
         if last.isWordCharacter {
             return [.deleteBackward(count: trailingWordLength(of: context.before))]
