@@ -4,10 +4,10 @@ Found while trying the first version on a device (2026-12-01). Not started.
 
 ## Tune the swipe-down typo costs
 
-Swipe down now scores one-typo words as word frequency minus the cost of their kind of typo (`RankingTuning`: `neighborKeyCost`, `swappedLettersCost`, `missedLetterCost`, `extraNearLetterCost`, `extraLetterCost`, `farKeyCost`; neighbours come from `KeyNeighbors`). The values were picked on a handful of words with a probe against the bundled lists (2026-12-12), not on a device.
+Swipe down now scores one-typo words as word frequency minus the cost of their kind of typo (`RankingTuning`: `neighborKeyCost`, `swappedLettersCost`, `missedLetterCost`, `extraNearLetterCost`, `extraLetterCost`, `farKeyCost`; neighbours come from `KeyNeighbors`). The values were picked with a probe against the bundled lists (2026-12-12; missed and extra letters retuned on 111 typos 2026-12-29), not on a device.
 
 - Try them on a device and note words that come out wrong, with the word before them: the previous word's pair score (`RankingTuning.pairWeight`) can outweigh a typo cost (at a sentence start `He …` gets 36 points, so `hoe` → `how` only just wins).
-- Known open case: `wat` gives `at` before `what` (the `w` counts as a finger brushing the key next to `a`). Decide whether that is acceptable.
+- Still wrong after the retune: `thn` → `the` (not `then`), `sould` → `would` (not `should`), `evry` → `very` (not `every`), `prto` → `pro` (not `proto`). The more common word wins; the previous word may settle some of them.
 - Accent-only fixes (`mas` → `máš`) still lead as a special case in `CandidateRanking.corrections(…)`. Costs alone can't replace it: `má` (87, an extra `s` next to `a`) still beats `máš` (53).
 - `KeyNeighbors` merges the neighbours of all of a language's layouts (Czech QWERTY and QWERTZ differ in `y` and `z`). Pass the chosen layout in if that turns out to matter.
 - Later, if needed: a small hand-made override list for cases the formula gets wrong, and learning from the suggestion the user picks after swiping down (needs saved data in the app group and Full Access).
